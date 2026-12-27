@@ -1,0 +1,52 @@
+name: Publish signed hot update v0.7.0
+on:
+  push:
+    branches: [release/godot-v070-motion-hotupdate]
+    paths: ['godot-v070-release/**', '.github/workflows/publish-godot-v070-v3.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify exact full PCK and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd godot-v070-release
+          cat chunks/bundle.part-* > delta-bundle.zip
+          echo '63a206d2de914712edc437261ba42ef889e61b23013de64f698f1eda3896593d  delta-bundle.zip' | sha256sum -c -
+          unzip -q delta-bundle.zip -d delta
+          gh release download godot-content-v3 --pattern client-15.pck
+          python reconstruct.py client-15.pck delta client-16.pck
+          echo 'cd64b75ff2ca94bdc06b95e67d76b407d1a0ad27f4372143777e9d50648548e3  client-16.pck' | sha256sum -c -
+          python - <<'PY'
+          import base64,json,hashlib,pathlib
+          p=pathlib.Path('client-16.pck');m=json.load(open('latest.json'))
+          assert m['channel']=='godot-content-v3' and m['version']==16 and m['engine']=='4.6.3'
+          assert m['size']==p.stat().st_size and m['sha256']==hashlib.sha256(p.read_bytes()).hexdigest()
+          fields=('channel','version','label','size','sha256','url','min_loader','engine')
+          pathlib.Path('canonical').write_bytes('\n'.join(str(m[k]) for k in fields).encode())
+          pathlib.Path('manifest.sig').write_bytes(base64.b64decode(m['signature']))
+          PY
+          openssl dgst -sha256 -verify public.pem -signature manifest.sig canonical
+          endpoint="repos/${GITHUB_REPOSITORY}/contents/godot-content-v3/latest.json"
+          gh api "$endpoint?ref=main" > old-current.json
+          oldsha=$(jq -r .sha old-current.json)
+          oldver=$(jq -r .content old-current.json | base64 -d | jq -r .version)
+          test "$oldver" = 15
+          cp latest.json manifest-16.json
+          gh release upload godot-content-v3 client-16.pck manifest-16.json
+          gh release view godot-content-v3 --json assets > assets.json
+          python - <<'PY'
+          import json,hashlib,pathlib
+          a=next(a for a in json.load(open('assets.json'))['assets'] if a['name']=='client-16.pck')
+          p=pathlib.Path('client-16.pck')
+          assert a['size']==p.stat().st_size
+          if a.get('digest'):assert a['digest']=='sha256:'+hashlib.sha256(p.read_bytes()).hexdigest()
+          PY
+          gh release upload godot-content-v3 latest.json --clobber
+          gh api --method PUT "$endpoint" -f branch=main -f message='Publish signed content v3 version 16' -f sha="$oldsha" -f content="$(base64 -w0 latest.json)" >/dev/null
