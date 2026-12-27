@@ -1,0 +1,59 @@
+name: Publish Android v0.6.8 and signed content v3
+on:
+  push:
+    branches: [release/godot-v068-hotupdate]
+    paths: ['godot-v068-release/**', '.github/workflows/publish-godot-v068-v3.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Reassemble, verify and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd godot-v068-release
+          apk=AI-XKX-Godot-v0.6.8-test.apk
+          cat chunks/apk.part-* > "$apk"
+          unzip -p "$apk" assets/client.pck > client-14.pck
+          sha256sum -c SHA256SUMS.txt
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$signer" verify --verbose --print-certs "$apk" | tee verify.txt
+          grep -i '720f8eebf1ab608c4e56fe498d52fbc23a8b30276f8557bb03fde08caaca4bc4' verify.txt
+          python - <<'PY'
+          import base64,json,hashlib,pathlib
+          p=pathlib.Path('client-14.pck')
+          m=json.load(open('latest.json'))
+          assert m['channel']=='godot-content-v3' and m['version']==14 and m['engine']=='4.6.3'
+          assert m['size']==p.stat().st_size and m['sha256']==hashlib.sha256(p.read_bytes()).hexdigest()
+          fields=('channel','version','label','size','sha256','url','min_loader','engine')
+          pathlib.Path('canonical').write_bytes('\n'.join(str(m[k]) for k in fields).encode())
+          pathlib.Path('manifest.sig').write_bytes(base64.b64decode(m['signature']))
+          PY
+          openssl dgst -sha256 -verify public.pem -signature manifest.sig canonical
+          gh release create godot-android-v0.6.8-test "$apk" SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "AI侠客行 3D v0.6.8 体验版" --notes "兼容 v0.6.7 体验版原签名，直接覆盖安装。恢复独立 v3 签名热更新，支持跨版本下载。"
+          gh release create godot-content-v3 client-14.pck latest.json --target "$GITHUB_SHA" --prerelease --title "AI侠客行 signed content v3" --notes "完整签名资源包：0.6.8。后续版本可跨版本覆盖更新。"
+          for tag in godot-android-v0.6.8-test godot-content-v3; do
+            gh release view "$tag" --json assets > "$tag.assets.json"
+          done
+          python - <<'PY'
+          import pathlib,json,hashlib
+          for tag,filename in [('godot-android-v0.6.8-test','AI-XKX-Godot-v0.6.8-test.apk'),('godot-content-v3','client-14.pck')]:
+            a=next(a for a in json.load(open(tag+'.assets.json'))['assets'] if a['name']==filename)
+            p=pathlib.Path(filename)
+            assert a['size']==p.stat().st_size
+            if a.get('digest'):assert a['digest']=='sha256:'+hashlib.sha256(p.read_bytes()).hexdigest()
+          PY
+          endpoint="repos/${GITHUB_REPOSITORY}/contents/godot-content-v3/latest.json"
+          if gh api "$endpoint?ref=main" > existing.json 2>/dev/null; then
+            sha=$(jq -r .sha existing.json)
+            oldver=$(jq -r .content existing.json | base64 -d | jq -r .version)
+            test "$oldver" -lt 14
+            gh api --method PUT "$endpoint" -f branch=main -f message='Publish signed content v3 version 14' -f sha="$sha" -f content="$(base64 -w0 latest.json)" >/dev/null
+          else
+            gh api --method PUT "$endpoint" -f branch=main -f message='Publish signed content v3 version 14' -f content="$(base64 -w0 latest.json)" >/dev/null
+          fi
