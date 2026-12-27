@@ -1,0 +1,97 @@
+name: AI XKX v0.7.1 Android and signed v3 update
+on:
+  push:
+    branches: [release/godot-v071-android-hotupdate]
+    paths: ['godot-v071-release/**', '.github/workflows/publish-godot-v071.yml']
+permissions:
+  contents: write
+concurrency: aixkx-v3-release
+jobs:
+  publish:
+    if: github.repository == 'AotianLong66/aotianfabu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Restore exact signed artifacts and check both signatures
+        working-directory: godot-v071-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xdelta3
+          cat chunks/apk.* > apk.xd3
+          cat chunks/pck.* > pck.xd3
+          check() { echo "$1  $2" | sha256sum -c -; }
+          check 566d0d9c0be27186390975ee2893cfae922c9d3510b8c0121e97dc0aab87c01f apk.xd3
+          check 16dfc4a700dc8c396d543eb49e87ea5f462606d98074251deec50c4604182bc6 pck.xd3
+          check 27f5d1acf64ef26eb11f04663d02ca77387d1d70555a6f930ae3af69f694ca46 manifest-17.json
+          check 4d1de77877bc3c60242c544dba047adf1d8e55770841407d355c97346e0e4d49 public.pem
+          curl -fsSL --retry 4 https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-16.pck -o old16.pck
+          check cd64b75ff2ca94bdc06b95e67d76b407d1a0ad27f4372143777e9d50648548e3 old16.pck
+          xdelta3 -d -s old16.pck pck.xd3 client-17.pck
+          check 81f4997ae35571f67dcf1c86616b32d53e838b3c8ad8d65d6cf149a0b792a9ae client-17.pck
+          python3 - <<'PY'
+          import json,hashlib,base64,pathlib
+          p=pathlib.Path('client-17.pck')
+          m=json.load(open('manifest-17.json'))
+          assert m['channel']=='godot-content-v3' and m['version']==17 and m['label']=='0.7.1'
+          assert m['url']=='https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-17.pck'
+          assert m['size']==p.stat().st_size and m['sha256']==hashlib.sha256(p.read_bytes()).hexdigest()
+          fields=('channel','version','label','size','sha256','url','min_loader','engine')
+          pathlib.Path('canonical').write_bytes('\n'.join(str(m[k]) for k in fields).encode())
+          pathlib.Path('manifest.sig').write_bytes(base64.b64decode(m['signature']))
+          PY
+          openssl dgst -sha256 -verify public.pem -signature manifest.sig canonical
+          curl -fsSL --retry 4 https://github.com/godotengine/godot-builds/releases/download/4.6.3-stable/Godot_v4.6.3-stable_export_templates.tpz -o godot.tpz
+          unzip -p godot.tpz templates/android_release.apk > android_release.apk
+          check e91ef7e517e73aec1ddcc4c455c5fd53de1837c240a7c520ac438b73874b54c1 android_release.apk
+          cat android_release.apk client-17.pck > apk-base
+          apk=AI-XKX-Godot-v0.7.1-test.apk
+          xdelta3 -d -B 268435456 -s apk-base apk.xd3 "$apk"
+          check 2ef832ebd4a18465ac39307f3fca705e38fc158b1a494a49b7c709ad6265963e "$apk"
+          unzip -p "$apk" assets/client.pck | cmp - client-17.pck
+          unzip -p "$apk" assets/public.pem | cmp - public.pem
+          bt=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1 | xargs dirname)
+          "$bt/apksigner" verify --print-certs "$apk" | tee certificate.txt
+          grep -F 'Signer #1 certificate SHA-256 digest: 720f8eebf1ab608c4e56fe498d52fbc23a8b30276f8557bb03fde08caaca4bc4' certificate.txt
+          "$bt/aapt" dump badging "$apk" > badging.txt
+          grep -F "name='com.aotian.aixkxgodot.test067' versionCode='17' versionName='0.7.1'" badging.txt
+          sha256sum "$apk" > SHA256SUMS.txt
+      - name: Verify public downloads before changing the update pointer
+        working-directory: godot-v071-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=AI-XKX-Godot-v0.7.1-test.apk
+          tag=godot-android-v0.7.1-test
+          channel=godot-content-v3
+          endpoint="repos/$GITHUB_REPOSITORY/contents/$channel/latest.json"
+          old=fe0c2ea7b0d2b25feaecb1882ab38af97e178d1e
+          test "$(gh api "$endpoint?ref=main" --jq .sha)" = "$old"
+          verify_public() {
+            curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/$1/$2" -o verify.tmp
+            cmp "$2" verify.tmp
+          }
+          ensure_asset() {
+            if ! gh release view "$1" --json assets --jq '.assets[].name' | grep -Fx "$2"; then
+              gh release upload "$1" "$2"
+            fi
+            verify_public "$1" "$2"
+          }
+          ensure_asset "$channel" client-17.pck
+          ensure_asset "$channel" manifest-17.json
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" "$apk" SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title 'AI侠客行 3D v0.7.1 体验版' --notes '沿用 v0.6.7 / v0.6.8 体验版签名，可直接覆盖安装。内含完整资源 17、新桌面图标、侠客青龙登录画面、界面与场景改进、连接诊断和重连优化。v0.6.8 用户也可以在游戏内检查更新，热更新不替换安卓桌面图标。支持 arm64-v8a。'
+          fi
+          ensure_asset "$tag" "$apk"
+          ensure_asset "$tag" SHA256SUMS.txt
+          test "$(gh api "$endpoint?ref=main" --jq .sha)" = "$old"
+          cp manifest-17.json latest.json
+          gh release upload "$channel" latest.json --clobber
+          gh api --method PUT "$endpoint" -f branch=main -f message='Publish signed content v3 version 17 (0.7.1)' -f sha="$old" -f content="$(base64 -w0 latest.json)" --jq .commit.sha
+          gh api "$endpoint?ref=main" --jq .content | base64 -d | cmp - latest.json
