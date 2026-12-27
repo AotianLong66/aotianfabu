@@ -1,0 +1,81 @@
+name: Sync stable Android latest download
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sync-latest-android.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: aixkx-latest-apk-sync
+  cancel-in-progress: false
+jobs:
+  mirror:
+    if: github.repository == 'AotianLong66/aotianfabu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Mirror highest official Android release after signature and checksum verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > releases.json
+          python3 - <<'PY'
+          import json,re,pathlib
+          releases=json.load(open('releases.json'))
+          candidates=[]
+          for r in releases:
+              m=re.fullmatch(r'godot-android-v(\d+)\.(\d+)\.(\d+)-(test|r\d+)',r['tag_name'])
+              if not m or r['draft']: continue
+              v=tuple(int(n) for n in m.groups()[:3])
+              rev=0 if m[4]=='test' else int(m[4][1:])
+              name='AI-XKX-Godot-v'+'.'.join(map(str,v))+'-'+m[4]+'.apk'
+              if any(a['name']==name and a['state']=='uploaded' for a in r['assets']) and any(a['name']=='SHA256SUMS.txt' and a['state']=='uploaded' for a in r['assets']):
+                  candidates.append(((v,rev),r['tag_name'],name))
+          assert candidates, 'No complete supported Android release found'
+          _,tag,apk=max(candidates)
+          pathlib.Path('source-tag.txt').write_text(tag)
+          pathlib.Path('source-apk.txt').write_text(apk)
+          PY
+          source_tag=$(cat source-tag.txt)
+          apk=$(cat source-apk.txt)
+          alias=android-latest
+          mkdir -p previous
+          if gh release view "$alias" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release download "$alias" --repo "$GITHUB_REPOSITORY" --pattern latest-info.json --dir previous || true
+            if test -s previous/latest-info.json && test "$(jq -r .source_tag previous/latest-info.json)" = "$source_tag" &&                 gh release view "$alias" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fxq AI-XKX-Latest.apk; then
+              echo "Stable download already points to $source_tag"
+              exit 0
+            fi
+          fi
+          gh release download "$source_tag" --repo "$GITHUB_REPOSITORY" --pattern "$apk" --pattern SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          expected=$(sha256sum "$apk" | cut -d' ' -f1)
+          bt=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1 | xargs dirname)
+          "$bt/apksigner" verify --print-certs "$apk" | tee certificate.txt
+          grep -F 'certificate SHA-256 digest: 720f8eebf1ab608c4e56fe498d52fbc23a8b30276f8557bb03fde08caaca4bc4' certificate.txt
+          "$bt/aapt2" dump badging "$apk" > badging.txt
+          grep -F "name='com.aotian.aixkxgodot.test067'" badging.txt
+          version_code=$(sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p" badging.txt)
+          test -n "$version_code"
+          if test -s previous/latest-info.json; then
+            previous_code=$(jq -r '.version_code // 0' previous/latest-info.json)
+            test "$version_code" -ge "$previous_code"
+          fi
+          cp "$apk" AI-XKX-Latest.apk
+          sha256sum AI-XKX-Latest.apk > SHA256SUMS-latest.txt
+          jq -n --arg source_tag "$source_tag" --arg sha256 "$expected" --arg source_apk "$apk" --argjson version_code "$version_code" '{source_tag:$source_tag,source_apk:$source_apk,version_code:$version_code,sha256:$sha256}' > latest-info.json
+          if ! gh release view "$alias" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$alias" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'AI侠客行 Android 最新体验版（固定下载入口）' --notes '此固定入口镜像最新已发布并通过原证书及 SHA-256 检查的正式体验版 APK，可覆盖安装。具体源版本见 latest-info.json。'
+          fi
+          gh release upload "$alias" --repo "$GITHUB_REPOSITORY" AI-XKX-Latest.apk SHA256SUMS-latest.txt --clobber
+          curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/$alias/AI-XKX-Latest.apk" -o verified.apk
+          cmp AI-XKX-Latest.apk verified.apk
+          gh release upload "$alias" --repo "$GITHUB_REPOSITORY" latest-info.json --clobber
+          curl -fsSL --retry 3 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/$alias/latest-info.json" -o verified.json
+          cmp latest-info.json verified.json
+          echo "Stable download verified: $source_tag code=$version_code sha=$expected"
