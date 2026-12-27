@@ -8,7 +8,8 @@
 
 - [正式服 · 网页文字版](https://aixkx.go.altare.global/)
 - [备用服 · 网页文字版](https://aixkx.ccwu.cc/)（账号和存档独立）
-- [Android Godot 原生3D v0.6.0 · 最新外观编辑 APK](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.6.0/AI-XKX-Godot-v0.6.0.apk)
+- [Android Godot 原生3D v0.6.0 · 热更新基础 APK](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.6.0/AI-XKX-Godot-v0.6.0.apk)
+- **最新热更新 v0.6.1**：v0.6.0 APK 内点击「检查并更新资源」。优化走路与奔跑骨骼姿态、奔跑前倾、脚底接地和透明摇杆，无需重新安装。
 - [v0.6.0 APK SHA-256 校验文件](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.6.0/SHA256SUMS-Godot-v0.6.0.txt)
 - [Android Godot 原生3D v0.5.0 · 旧签名渠道 APK](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.5.0/AI-XKX-Godot-v0.5.0.apk)
 - **旧签名渠道最后游戏资源 v0.5.1**：进入 v0.5.0 客户端点击「检查并更新资源」，无需重新安装 APK。
@@ -42,7 +43,7 @@
 
 ## 资源热更新
 
-v0.6.0 使用独立新签名渠道，安装后继续手动检查签名资源更新。首版外观编辑支持男女古装、衣服配色、肤色、身高体重、体型、脸型、发尾长短与对应兽族特征，服务器保存外观参数；脚底接地步态按实际位移驱动。基础包更换签名，若无法覆盖安装需先卸载旧客户端；服务器存档不受影响。旧 v0.5.0 APK 安装一次，后续游戏内容使用签名的编译 PCK，打开客户端手动检查并更新即可。只保留当前和上一版资源，校验失败可继续使用旧版，支持回退。记住登录使用应用私有存储中的 7 天服务器会话，不保存明文密码。v0.5.1 新增圈内行走、圈外奔跑，主角原创青蓝分片衣袍、飘动发束和衣摆，地面纹理及草地。
+v0.6.0 使用独立新签名渠道，安装后手动检查签名资源更新即可升级至 v0.6.1。首版外观编辑支持男女古装、衣服配色、肤色、身高体重、体型、脸型、发尾长短与对应兽族特征，服务器保存外观参数；脚底接地步态按实际位移驱动。基础包更换签名，若无法覆盖安装需先卸载旧客户端；服务器存档不受影响。旧 v0.5.0 APK 安装一次，后续游戏内容使用签名的编译 PCK，打开客户端手动检查并更新即可。只保留当前和上一版资源，校验失败可继续使用旧版，支持回退。记住登录使用应用私有存储中的 7 天服务器会话，不保存明文密码。v0.5.1 新增圈内行走、圈外奔跑，主角原创青蓝分片衣袍、飘动发束和衣摆，地面纹理及草地。
 
 ## Android 安装
 
