@@ -8,7 +8,9 @@
 
 - [正式服 · 网页文字版](https://aixkx.go.altare.global/)
 - [备用服 · 网页文字版](https://aixkx.ccwu.cc/)（账号和存档独立）
-- [Android Godot 原生3D v0.4.0 · 最新测试版 APK](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.4.0/AI-XKX-Godot-v0.4.0.apk)
+- [Android Godot 原生3D v0.4.1 · 最新测试版 APK](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.4.1/AI-XKX-Godot-v0.4.1.apk)
+- [v0.4.1 文件校验 SHA-256](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.4.1/SHA256SUMS-Godot-v0.4.1.txt)
+- [Android Godot 原生3D v0.4.0 · 历史测试版 APK](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.4.0/AI-XKX-Godot-v0.4.0.apk)
 - [v0.4.0 SHA-256 校验文件](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.4.0/SHA256SUMS-Godot-v0.4.0.txt)
 - [Android 3D 客户端 v0.3.1 · 旧版 APK](https://github.com/AotianLong66/aotianfabu/releases/download/android-3d-v0.3.1/AI-XKX-3D-v0.3.1.apk)
 - [Android 3D v0.3.0 历史版本（部分 Android 设备启动异常）](https://github.com/AotianLong66/aotianfabu/releases/tag/android-3d-v0.3.0)
@@ -27,17 +29,17 @@
 
 ## 一个江湖，两种视角
 
-网页端保留轻量 MUD 文字版。Android v0.4.0 改用 Godot 4.6.3 原生引擎，横屏全屏第三人称、虚拟摇杆、物理碰撞、六个自定义快捷键。真实走过地图边界，进入武馆等场所时显示对应室内场景，沿出口返回原地图。采用弱联网同步，镜头与场景在本地渲染，数据发生变化或操作时才同步；游戏结算仍由服务器负责。角色与建筑美术仍是功能验证阶段的占位资源。
+网页端保留轻量 MUD 文字版。Android v0.4.1 改用 Godot 4.6.3 原生引擎，横屏全屏第三人称、虚拟摇杆、物理碰撞、六个自定义快捷键。每个地点独立渲染，围栏清晰标示地图边界，真实八方向传送牌坊连接文字江湖对应地点；进入武馆等场所时显示对应室内场景，沿出口返回原地图。主角使用原创可活动古风人物网格，左摇杆放大内移，右侧操作区分隔。采用弱联网同步，镜头与场景在本地渲染，数据发生变化或操作时才同步；游戏结算仍由服务器负责。主角已重新制作，其他角色与建筑美术仍为功能验证阶段的资源。
 
-这不是另一个游戏世界，使用相同服务器账户与存档。v0.4.0 当前优先用于备用服测试；正式服文字版不受影响。旧版 v0.3.1 为历史 WebView 体验版。
+这不是另一个游戏世界，使用相同服务器账户与存档。v0.4.1 当前优先用于备用服测试；正式服文字版不受影响。旧版 v0.3.1 为历史 WebView 体验版。
 
 ## Android 安装
 
-1. 下载 Godot v0.4.0 APK（64 位 ARM 或 x86_64 Android）。
+1. 下载 Godot v0.4.1 APK（64 位 ARM 或 x86_64 Android）。
 2. 通过手机浏览器或文件管理器打开安装包，按系统提示允许此次从该来源安装。
 3. 优先选择备用服，使用该服已有游戏账号登录，或在网页登录页注册。
 
-新版采用原生引擎，不依赖 WebView，和旧版包名不同，可以并存。安装包采用测试签名，非应用商店正式发行版。实际手机表现仍需设备验收。
+新版采用原生引擎，不依赖 WebView，和旧版包名不同，可以并存。安装包采用测试签名，非应用商店正式发行版。如果 v0.4.0 无法覆盖更新，请先确认登录账号，再卸载旧 Godot 客户端安装新版，服务器存档不受影响。实际手机表现仍需设备验收。
 
 ## 关于开发者
 
