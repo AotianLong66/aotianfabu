@@ -1,0 +1,24 @@
+name: Publish Android APK
+on:
+  push:
+    branches: [main]
+    paths: ['AI-XKX-3D-v0.1.0.apk', 'SHA256SUMS.txt', '.github/workflows/publish-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sha256sum -c SHA256SUMS.txt
+      - name: Publish existing verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=android-3d-v0.1.0
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fx AI-XKX-3D-v0.1.0.apk
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "AI侠客行 · 3D v0.1.0" --notes "Android 8.0+ 低多边形联机体验版。沿用原服务器、账号和存档。测试签名、非商店正式发行。" --prerelease AI-XKX-3D-v0.1.0.apk SHA256SUMS.txt
+          fi

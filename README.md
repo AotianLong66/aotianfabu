@@ -9,6 +9,7 @@
 - [正式服 · 网页文字版](https://aixkx.go.altare.global/)
 - [备用服 · 网页文字版](https://aixkx.ccwu.cc/)（账号和存档独立）
 - [Android 3D 客户端 v0.1.0 · 直接下载 APK](https://github.com/AotianLong66/aotianfabu/raw/refs/heads/main/AI-XKX-3D-v0.1.0.apk)
+- [GitHub 发布页](https://github.com/AotianLong66/aotianfabu/releases)
 - [APK 文件校验 SHA-256](./SHA256SUMS.txt)
 
 ## 江湖玩法
@@ -32,5 +33,11 @@
 3. 使用已有游戏账号登录。也可在网页登录页注册，再回到客户端。
 
 安装包采用测试签名，非应用商店正式发行版。联机流程已在隔离测试服和浏览器中验收，实际手机体验可能随设备及 WebView 版本而不同。
+
+## 关于开发者
+
+[龙傲天个人博客 · 把想法跑起来](https://aotianbook.ccwu.cc/)
+
+了解独立开发项目、AI 应用、游戏更新与开发故事。
 
 > 本仓库用于公开游戏介绍及下载，不包含服务端源码、账号、存档、密钥或管理配置。
