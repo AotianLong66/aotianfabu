@@ -9,7 +9,7 @@
 - [正式服 · 网页文字版](https://aixkx.go.altare.global/)
 - [备用服 · 网页文字版](https://aixkx.ccwu.cc/)（账号和存档独立）
 - **[Android 3D v0.7.5 体验版 APK（64 位 ARM）](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.7.5-test/AI-XKX-Godot-v0.7.5-test.apk)** · [SHA-256 校验文件](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.7.5-test/SHA256SUMS.txt)
-- v0.7.5 内含完整签名资源 21。龙宠颈部圆润红鳞、四足步态，拳掌腿与兵器动作、技能光效、网页同款 BUFF 图标、六款独立发型及四套服装可搭配与染色，保留原有侠客服和汉服。传送阵防反跳、室内门与相邻出口景观已更新。外观与传送阵功能需配套正式服新版本；服务端已上传待管理员手动激活。同签名体验版可覆盖安装，手机表现待实际验收。
+- v0.7.5 内含完整签名资源 21。龙宠颈部圆润红鳞、四足步态，拳掌腿与兵器动作、技能光效、网页同款 BUFF 图标、六款独立发型及四套服装可搭配与染色，保留原有侠客服和汉服。传送阵防反跳、室内门与相邻出口景观已更新。外观与传送阵功能需配套正式服新版本；正式服配套新版本已激活，健康检查正常。同签名体验版可覆盖安装，手机表现待实际验收。
 
 ### 历史版本
 
