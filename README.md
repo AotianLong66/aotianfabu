@@ -8,7 +8,10 @@
 
 - [正式服 · 网页文字版](https://aixkx.go.altare.global/)
 - [备用服 · 网页文字版](https://aixkx.ccwu.cc/)（账号和存档独立）
-- [Android Godot 原生3D v0.4.2 · 移动流畅性修复 APK](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.4.2/AI-XKX-Godot-v0.4.2.apk)
+- [Android Godot 原生3D v0.5.0 · 一次安装热更新 APK](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.5.0/AI-XKX-Godot-v0.5.0.apk)
+- **当前游戏资源更新 v0.5.1**：进入 v0.5.0 客户端点击「检查并更新资源」，无需重新安装 APK。
+- [v0.5.0 APK SHA-256 校验文件](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.5.0/SHA256SUMS-Godot-v0.5.0.txt)
+- [Android Godot 原生3D v0.4.2 · 历史测试版 APK](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.4.2/AI-XKX-Godot-v0.4.2.apk)
 - [v0.4.2 文件校验 SHA-256](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.4.2/SHA256SUMS-Godot-v0.4.2.txt)
 - [Android Godot 原生3D v0.4.1 · 历史测试版 APK](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.4.1/AI-XKX-Godot-v0.4.1.apk)
 - [v0.4.1 文件校验 SHA-256](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.4.1/SHA256SUMS-Godot-v0.4.1.txt)
@@ -31,13 +34,17 @@
 
 ## 一个江湖，两种视角
 
-网页端保留轻量 MUD 文字版。Android v0.4.2 改用 Godot 4.6.3 原生引擎，横屏全屏第三人称、虚拟摇杆、物理碰撞、六个自定义快捷键。每个地点独立渲染，围栏清晰标示地图边界，真实八方向传送牌坊连接文字江湖对应地点；进入武馆等场所时显示对应室内场景，沿出口返回原地图。主角使用原创可活动古风人物网格，左摇杆放大内移，右侧操作区分隔。采用弱联网同步，普通行走与服务器确认分离，后台刷新不阻塞移动；镜头与场景在本地渲染，数据发生变化或操作时才同步；游戏结算仍由服务器负责。主角已重新制作，其他角色与建筑美术仍为功能验证阶段的资源。
+网页端保留轻量 MUD 文字版。Android v0.5.0 改用 Godot 4.6.3 原生引擎，横屏全屏第三人称、虚拟摇杆、物理碰撞、六个自定义快捷键。每个地点独立渲染，围栏清晰标示地图边界，真实八方向传送牌坊连接文字江湖对应地点；进入武馆等场所时显示对应室内场景，沿出口返回原地图。主角使用原创可活动古风人物网格，左摇杆放大内移，右侧操作区分隔。采用弱联网同步，普通行走与服务器确认分离，后台刷新不阻塞移动；镜头与场景在本地渲染，数据发生变化或操作时才同步；游戏结算仍由服务器负责。主角已重新制作，其他角色与建筑美术仍为功能验证阶段的资源。
 
-这不是另一个游戏世界，使用相同服务器账户与存档。v0.4.2 当前优先用于备用服测试；正式服文字版不受影响。旧版 v0.3.1 为历史 WebView 体验版。
+这不是另一个游戏世界，使用相同服务器账户与存档。v0.5.0 当前优先用于备用服测试；正式服文字版不受影响。旧版 v0.3.1 为历史 WebView 体验版。
+
+## 资源热更新
+
+v0.5.0 APK 安装一次，后续游戏内容使用签名的编译 PCK，打开客户端手动检查并更新即可。只保留当前和上一版资源，校验失败可继续使用旧版，支持回退。记住登录使用应用私有存储中的 7 天服务器会话，不保存明文密码。v0.5.1 新增圈内行走、圈外奔跑，主角原创青蓝分片衣袍、飘动发束和衣摆，地面纹理及草地。
 
 ## Android 安装
 
-1. 下载 Godot v0.4.2 APK（64 位 ARM 或 x86_64 Android）。
+1. 下载 Godot v0.5.0 APK（64 位 ARM 或 x86_64 Android）。
 2. 通过手机浏览器或文件管理器打开安装包，按系统提示允许此次从该来源安装。
 3. 优先选择备用服，使用该服已有游戏账号登录，或在网页登录页注册。
 
