@@ -8,11 +8,12 @@
 
 - [正式服 · 网页文字版](https://aixkx.go.altare.global/)
 - [备用服 · 网页文字版](https://aixkx.ccwu.cc/)（账号和存档独立）
-- [Android 3D 客户端 v0.3.0 · 直接下载 APK](https://github.com/AotianLong66/aotianfabu/releases/download/android-3d-v0.3.0/AI-XKX-3D-v0.3.0.apk)
+- [Android 3D 客户端 v0.3.1 · 安卓兼容修复版 APK](https://github.com/AotianLong66/aotianfabu/releases/download/android-3d-v0.3.1/AI-XKX-3D-v0.3.1.apk)
+- [Android 3D v0.3.0 历史版本（部分 Android 设备启动异常）](https://github.com/AotianLong66/aotianfabu/releases/tag/android-3d-v0.3.0)
 - [Android 3D v0.2.0 历史版本](https://github.com/AotianLong66/aotianfabu/releases/tag/android-3d-v0.2.0)
 - [Android 3D v0.1.0 历史版本](https://github.com/AotianLong66/aotianfabu/releases/tag/android-3d-v0.1.0)
 - [GitHub 发布页](https://github.com/AotianLong66/aotianfabu/releases)
-- [v0.3 APK 文件校验 SHA-256](./SHA256SUMS-v0.3.0.txt)
+- [v0.3.1 APK 文件校验 SHA-256](./SHA256SUMS-v0.3.1.txt)
 
 ## 江湖玩法
 
@@ -24,11 +25,13 @@
 
 ## 一个江湖，两种视角
 
-网页端是轻量 MUD 文字版。Android 3D 体验版采用低多边形三维场景，通过原有服务器登录，沿用同服角色和存档；v0.3 支持沉浸全屏、横屏第三人称、左侧虚拟摇杆前后左右连续移动、右侧拖动镜头，沿真实相邻地图行走；人物、资源、掉落物拥有服务器三维位置，靠近才能交互。场景障碍、人物和地面物品具有碰撞检测，草地可自由行走；自然草石、泥土、瓦檐建筑与远山构成古风场景，不再显示浮空路标。怪物要真实靠近攻击距离后才能造成伤害；连续移动使用服务器轨迹校验，右侧六个快捷键可自定义名称和指令。
+网页端是轻量 MUD 文字版。Android 3D 体验版采用低多边形三维场景，通过原有服务器登录，沿用同服角色和存档；v0.3.1 支持沉浸全屏、横屏第三人称、左侧虚拟摇杆前后左右连续移动、右侧拖动镜头，沿真实相邻地图行走；人物、资源、掉落物拥有服务器三维位置，靠近才能交互。场景障碍、人物和地面物品具有碰撞检测，草地可自由行走；自然草石、泥土、瓦檐建筑与远山构成古风场景，不再显示浮空路标。怪物要真实靠近攻击距离后才能造成伤害；连续移动使用服务器轨迹校验，右侧六个快捷键可自定义名称和指令。
 
-这不是额外的独立游戏世界。3D v0.3.0 是**早期联机体验版**，同区域相邻地形连续衔接，跨区域沿真实驿道切换。需要支持近身战斗和轨迹校验的 v0.3 空间接口服务器；尚未更新的服务器请等更新后再登录。复杂玩法仍可通过文字版使用。
+这不是额外的独立游戏世界。3D v0.3.1 是**早期联机体验版**，同区域相邻地形连续衔接，跨区域沿真实驿道切换。需要支持近身战斗和轨迹校验的 v0.3 空间接口服务器；尚未更新的服务器请等更新后再登录。复杂玩法仍可通过文字版使用。
 
 ## Android 安装
+
+v0.3.1 优先修复原生启动兼容问题：窗口就绪后进入沉浸模式，登录前不初始化 WebGL，渲染异常提供低画质恢复。服务器无需额外更新。
 
 1. 下载 APK（Android 8.0 或更新版本，需支持 WebGL 的 Android System WebView）。
 2. 通过手机浏览器或文件管理器打开安装包；按系统提示允许此次从该来源安装。

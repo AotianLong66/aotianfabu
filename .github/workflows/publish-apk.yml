@@ -2,7 +2,7 @@ name: Publish Android APK
 on:
   push:
     branches: [main]
-    paths: ['AI-XKX-3D-v0.3.0.apk', 'SHA256SUMS-v0.3.0.txt', '.github/workflows/publish-apk.yml']
+    paths: ['AI-XKX-3D-v0.3.1.apk', 'SHA256SUMS-v0.3.1.txt', '.github/workflows/publish-apk.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -11,14 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sha256sum -c SHA256SUMS-v0.3.0.txt
+      - run: sha256sum -c SHA256SUMS-v0.3.1.txt
       - name: Publish existing verified APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=android-3d-v0.3.0
+          tag=android-3d-v0.3.1
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fx AI-XKX-3D-v0.3.0.apk
+            gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fx AI-XKX-3D-v0.3.1.apk
           else
-            gh release create "$tag" --target "$GITHUB_SHA" --title "AI侠客行 · 3D v0.3.0" --notes "Android 8.0+ 沉浸全屏、六键自定义、自然古风场景、近身距离战斗和连续轨迹移动。需要新版空间服务；沿用原服务器、账号及存档。测试签名、非商店正式发行。" --prerelease AI-XKX-3D-v0.3.0.apk SHA256SUMS-v0.3.0.txt
+            gh release create "$tag" --target "$GITHUB_SHA" --title "AI侠客行 · 3D v0.3.1" --notes "Android 8.0+ 安卓启动兼容修复，延迟 WebGL 初始化、显存分块管理和低画质恢复。需要新版空间服务；沿用原服务器、账号及存档。测试签名、非商店正式发行。" --prerelease AI-XKX-3D-v0.3.1.apk SHA256SUMS-v0.3.1.txt
           fi
