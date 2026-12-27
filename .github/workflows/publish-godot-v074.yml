@@ -1,0 +1,97 @@
+name: AI XKX v0.7.4 Android and signed v3 update
+on:
+  push:
+    branches: [release/godot-v074-android-hotupdate]
+    paths: ['godot-v074-release/**', '.github/workflows/publish-godot-v074.yml']
+permissions:
+  contents: write
+concurrency: aixkx-v3-release
+jobs:
+  publish:
+    if: github.repository == 'AotianLong66/aotianfabu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Rebuild exact signed artifacts and verify
+        working-directory: godot-v074-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xdelta3
+          check() { echo "$1  $2" | sha256sum -c -; }
+          cat chunks/apk.* > apk.xd3
+          cat chunks/pck.* > pck.xd3
+          check 88dbbe0f5b170389f0ade5a17955e8e1f9a8569051920c78f369b99703308d69 apk.xd3
+          check e04f3b532e83d7a7700ad44153f851f8a16aa2bd427a77b7cc763ad02ffeba37 pck.xd3
+          check dfac16c4141036c1cc444ed579737d161769945572bd94808610c71a4d90def7 manifest-20.json
+          curl -fsSL --retry 4 https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-19.pck -o base19.pck
+          check 40e9ead138408ae16a19fcd36b67c5cb7c0721035075a666798bc7fbe369335b base19.pck
+          curl -fsSL --retry 4 https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.7.3-test/AI-XKX-Godot-v0.7.3-test.apk -o v073.apk
+          check 6110d52173854910169e6a6438d83a26d150ee4ad40d7d91b11ba436286ea35d v073.apk
+          xdelta3 -d -B 268435456 -s base19.pck pck.xd3 client-20.pck
+          check bfde98d6ef7380cce09fae7a0f5361c933b382cfbebd7b32b1f319123e866659 client-20.pck
+          apk=AI-XKX-Godot-v0.7.4-test.apk
+          xdelta3 -d -B 268435456 -s v073.apk apk.xd3 "$apk"
+          check b05c5efec853483c375ebb41956ea6b02e1ce314010d2ca2f2f806bdfe910eea "$apk"
+          python3 - <<'PY'
+          import json,hashlib,base64,pathlib
+          p=pathlib.Path('client-20.pck')
+          m=json.load(open('manifest-20.json'))
+          assert m['channel']=='godot-content-v3' and m['version']==20 and m['label']=='0.7.4'
+          assert m['url']=='https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-20.pck'
+          assert m['size']==p.stat().st_size and m['sha256']==hashlib.sha256(p.read_bytes()).hexdigest()
+          fields=('channel','version','label','size','sha256','url','min_loader','engine')
+          pathlib.Path('canonical').write_bytes('\n'.join(str(m[k]) for k in fields).encode())
+          pathlib.Path('manifest.sig').write_bytes(base64.b64decode(m['signature']))
+          PY
+          unzip -p v073.apk assets/public.pem | cmp - public.pem
+          openssl dgst -sha256 -verify public.pem -signature manifest.sig canonical
+          unzip -p "$apk" assets/client.pck | cmp - client-20.pck
+          unzip -p "$apk" assets/public.pem | cmp - public.pem
+          bt=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1 | xargs dirname)
+          "$bt/apksigner" verify --print-certs "$apk" | tee certificate.txt
+          grep -F 'certificate SHA-256 digest: 720f8eebf1ab608c4e56fe498d52fbc23a8b30276f8557bb03fde08caaca4bc4' certificate.txt
+          "$bt/aapt2" dump badging "$apk" > badging.txt
+          grep -F "name='com.aotian.aixkxgodot.test067'" badging.txt
+          grep -F "versionCode='20'" badging.txt
+          grep -F "versionName='0.7.4'" badging.txt
+          sha256sum "$apk" > SHA256SUMS.txt
+      - name: Publish and verify assets before switching manifest
+        working-directory: godot-v074-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=AI-XKX-Godot-v0.7.4-test.apk
+          tag=godot-android-v0.7.4-test
+          channel=godot-content-v3
+          endpoint="repos/$GITHUB_REPOSITORY/contents/$channel/latest.json"
+          old=77c81c99b610bb88fcf43193655af8655d9bd7a3
+          test "$(gh api "$endpoint?ref=main" --jq .sha)" = "$old"
+          verify_public() {
+            curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/$1/$2" -o verify.tmp
+            cmp "$2" verify.tmp
+          }
+          ensure_asset() {
+            if ! gh release view "$1" --json assets --jq '.assets[].name' | grep -Fx "$2"; then
+              gh release upload "$1" "$2"
+            fi
+            verify_public "$1" "$2"
+          }
+          ensure_asset "$channel" client-20.pck
+          ensure_asset "$channel" manifest-20.json
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" "$apk" SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title 'AI侠客行 3D v0.7.4 体验版' --notes '长形游龙32节连续蒙皮，陆兽按真实位移与每物种腿长匹配步态，左上显示真实BUFF及倒计时。内置资源20、沿用同签名覆盖安装，无需重启服务器。真机效果待确认。'
+          fi
+          ensure_asset "$tag" "$apk"
+          ensure_asset "$tag" SHA256SUMS.txt
+          test "$(gh api "$endpoint?ref=main" --jq .sha)" = "$old"
+          cp manifest-20.json latest.json
+          gh release upload "$channel" latest.json --clobber
+          gh api --method PUT "$endpoint" -f branch=main -f message='Publish signed content v3 version 20 (0.7.4)' -f sha="$old" -f content="$(base64 -w0 latest.json)" --jq .commit.sha
+          gh api "$endpoint?ref=main" --jq .content | base64 -d | cmp - latest.json
