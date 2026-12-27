@@ -1,11 +1,11 @@
 {
   "channel": "godot-content-v3",
-  "version": 20,
-  "label": "0.7.4",
-  "size": 93143548,
-  "sha256": "bfde98d6ef7380cce09fae7a0f5361c933b382cfbebd7b32b1f319123e866659",
-  "url": "https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-20.pck",
+  "version": 21,
+  "label": "0.7.5",
+  "size": 147806956,
+  "sha256": "5107b489536721434cedef9402ac9b907b349fbbb55ce6766ccca3a5e07fb501",
+  "url": "https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-21.pck",
   "min_loader": 1,
   "engine": "4.6.3",
-  "signature": "CuID0Fm1nJcHooe4t9LPhzoLGAdHvyMUgq8sNBVLT/mGmWH8OdLm92jFqJC343YEtDsPnj6UXs7CRd8YsfQ0bWVuwAIPVxEl/aT3Ykpshmk+z01EGvOcnPZoyDhBSC+ncuJC2VY/xHYD4Oq/NxcqSTsdAc9JO/f0WrRZL5cwpgl2fBwNFXx3UfVQDFBHBEhCEk8cikX33FOPpesk/TbytY6fC81JV6AmMb8zqN+i6/McRL8Z4NEc8dw5nOgryq1sMYFXhh/Noj/SVOq8JAkAbbqGXFtBhnlZqPgv9APaAVRvaFf3us8KgjUsXZYcCjH7vrSSK03Dn5sSBybPDEpUsIQ516Srlk39RJPue+BVQdkvuvIAyXIB3UhzbHpOgPzQnD5dqcUOnchFVhtpiZ3kUNDkA5yxTN7u2M8J2KWKuRUDTzZjbuoNYYYQzOuPUun7KURAxcWHdtOOuCw7FKimSsE9UFvFmWCsnCs5h+ZjmSVHHqGItMsGN0Hs9629xuj3"
+  "signature": "nZ8pYJxXJuMbwPthnZAhp39QQzMXdQQ07xEfI5+aZihGMPa75QhCE96TZ+Wa2cAb8CBYtisBnwQxnvKLaa+E5eWDDr2SWjh9SkXA/yXEB+TrVtJurtsXgSo2siefY22hhtbBj0sYDtXcpk/IDRSr+trhscOSGLg4bBp65oUWsEtrMoNzLuvXAR9v8/ukM2voNeNrX9fwFBieKCiPxJKh3jCUS1itE/9QS0RI4Z5Q/n5Kl5bOm+vznFchk8u3Kf4PMOcEyqnUGpyc0UIjWLX3hDWZsDkQD/w6m9Qm+StFC18D1XeimEpaNu1bOxF3j/ZBaYRwMLDjxT3axxZew+wbBPhCl/7UIDFkxlE+MFWmWwX7Ocai7muQoGt8ONnaGW0M/WPCyqBgINQnjxdSghml2EXRkx2UiPwUHbR1REMk3O5Gi0zqIEBck0M8lrCQ3z73wZzjiYXx43SJt0cEkCOH1PbAiUzc5qSG1NlOZSSWdgJXiTlAS4F4SvyT9l5d9Hhu"
 }
