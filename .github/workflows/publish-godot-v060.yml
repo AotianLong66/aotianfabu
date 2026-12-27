@@ -1,0 +1,171 @@
+name: Build AI侠客行 Android v0.6.0
+on:
+  push:
+    branches: [main]
+    paths: ['godot-release-v2/**', '.github/workflows/publish-godot-v060.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Reassemble and verify compiled resource packs
+        run: |
+          set -euo pipefail
+          cd godot-release-v2
+          cat chunks/client.pck.gz.part-* | gzip -dc > client.pck
+          gzip -dc shell.pck.gz > shell.pck
+          sha256sum -c SHA256SUMS-packs.txt
+          python3 - <<'PY'
+          import hashlib, json, subprocess, tempfile, base64
+          from pathlib import Path
+          m=json.loads(Path('latest.json').read_text())
+          assert m['version']==6 and m['label']=='0.6.0' and m['min_loader']==1
+          assert m['url']=='https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v2/client-6.pck'
+          p=Path('client.pck')
+          assert p.stat().st_size==m['size']
+          with p.open('rb') as f:
+           assert f.read(4)==b'GDPC';f.seek(0)
+           assert hashlib.file_digest(f,'sha256').hexdigest()==m['sha256']
+          canonical=f"aixkx-godot-content-v1\n{m['version']}\n{m['label']}\n{m['size']}\n{m['sha256']}\n{m['url']}\n{m['min_loader']}\n".encode()
+          with tempfile.NamedTemporaryFile() as f:
+           f.write(base64.b64decode(m['signature'],validate=True));f.flush()
+           subprocess.run(['openssl','dgst','-sha256','-verify','public.pem','-signature',f.name],input=canonical,check=True)
+          PY
+      - name: Install pinned official Godot 4.6.3 and Android export template
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/godot"
+          mkdir -p "$ROOT"
+          BASE=https://github.com/godotengine/godot-builds/releases/download/4.6.3-stable
+          curl -fL --retry 3 --max-time 180 "$BASE/Godot_v4.6.3-stable_linux.x86_64.zip" -o "$ROOT/editor.zip"
+          unzip -oq "$ROOT/editor.zip" -d "$ROOT"
+          chmod +x "$ROOT/Godot_v4.6.3-stable_linux.x86_64"
+          echo "$ROOT" >> "$GITHUB_PATH"
+          "$ROOT/Godot_v4.6.3-stable_linux.x86_64" --version
+          curl -fL --retry 3 --max-time 360 "$BASE/Godot_v4.6.3-stable_export_templates.tpz" -o "$ROOT/templates.tpz"
+          DEST="$HOME/.local/share/godot/export_templates/4.6.3.stable"
+          mkdir -p "$DEST"
+          unzip -oj "$ROOT/templates.tpz" templates/android_debug.apk templates/android_release.apk templates/version.txt -d "$DEST"
+          test -f "$DEST/android_debug.apk"
+          rm -f "$ROOT/editor.zip" "$ROOT/templates.tpz"
+      - name: Configure Android SDK and test signing
+        shell: bash
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$SDK"
+          mkdir -p "$HOME/.android" "$HOME/.config/godot"
+          if [[ ! -f "$HOME/.android/debug.keystore" ]]; then
+            keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=AI Jianghu Godot Development,O=Local Test,C=CN'
+          fi
+          cat > "$HOME/.config/godot/editor_settings-4.6.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$SDK"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          SETTINGS
+          set +o pipefail
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          set -o pipefail
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --install platform-tools "build-tools;36.0.0" "platforms;android-36" >/dev/null
+      - name: Export and validate native Android APK
+        shell: bash
+        run: |
+          mkdir -p dist
+          Godot_v4.6.3-stable_linux.x86_64 --headless --path godot-release-v2 --editor --import --quit
+          Godot_v4.6.3-stable_linux.x86_64 --headless --path godot-release-v2 --export-debug Android "$GITHUB_WORKSPACE/dist/AI-XKX-Godot-v0.6.0.apk"
+          test -s dist/AI-XKX-Godot-v0.6.0.apk
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          "$SDK/build-tools/36.0.0/apksigner" verify --verbose --print-certs dist/AI-XKX-Godot-v0.6.0.apk
+          "$SDK/build-tools/36.0.0/aapt" dump badging dist/AI-XKX-Godot-v0.6.0.apk | tee dist/badging.txt
+          grep -q 'com.aotian.aixkxgodot' dist/badging.txt
+          (cd dist && sha256sum AI-XKX-Godot-v0.6.0.apk > SHA256SUMS-Godot-v0.6.0.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AI-XKX-Godot-v0.6.0
+          path: dist/
+          if-no-files-found: error
+      - name: Native Android API 34 startup smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          IMAGE='system-images;android-34;google_apis;x86_64'
+          export ANDROID_USER_HOME="$RUNNER_TEMP/aixkx-android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+          sudo chmod a+rw /dev/kvm
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --install emulator "$IMAGE" >/dev/null
+          export PATH="$SDK/platform-tools:$SDK/emulator:$PATH"
+          AVD=aixkx-godot
+          "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -f -n "$AVD" -k "$IMAGE" -p "$ANDROID_AVD_HOME/$AVD.avd" <<< no
+          test -f "$ANDROID_AVD_HOME/$AVD.avd/config.ini"
+          if [[ ! -f "$ANDROID_AVD_HOME/$AVD.ini" ]]; then printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$ANDROID_AVD_HOME/$AVD.avd" > "$ANDROID_AVD_HOME/$AVD.ini"; fi
+          "$SDK/emulator/emulator" -list-avds | grep -Fx "$AVD"
+          "$SDK/emulator/emulator" -avd "$AVD" -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -partition-size 1024 -memory 2048 -cores 2 > /tmp/godot-emulator.log 2>&1 &
+          EMU=$!
+          trap 'adb emu kill >/dev/null 2>&1 || true; kill "$EMU" 2>/dev/null || true; tail -50 /tmp/godot-emulator.log || true' EXIT
+          for i in $(seq 1 120); do
+            kill -0 "$EMU" 2>/dev/null || exit 1
+            if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell input keyevent 82
+          adb install --no-incremental -r dist/AI-XKX-Godot-v0.6.0.apk
+          adb logcat -c
+          adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.aotian.aixkxgodot
+          adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.aotian.aixkxgodot
+          sleep 10
+          adb logcat -d -s godot:I Godot:I | grep GODOT_HOT_LAUNCHER_READY
+          adb exec-out screencap -p > /tmp/launcher.png
+          read W H <<< "$(python3 -c 'import struct; print(*struct.unpack(">II",open("/tmp/launcher.png","rb").read()[16:24]))')"
+          adb shell input tap "$((W/2))" "$((H*46/100))"
+          sleep 10
+          adb shell pidof com.aotian.aixkxgodot | grep -E '[0-9]'
+          adb shell dumpsys activity activities | grep -E '(mResumedActivity|topResumedActivity).*com.aotian.aixkxgodot'
+          adb logcat -d -s AndroidRuntime:E Godot:I godot:I | tee /tmp/godot-startup.log
+          if grep -q 'FATAL EXCEPTION' /tmp/godot-startup.log; then exit 1; fi
+          grep -q GODOT_OUTER_SHELL_LOADED /tmp/godot-startup.log
+          grep -q GODOT_PACK_LOADED /tmp/godot-startup.log
+          adb exec-out screencap -p > dist/native-login.png
+          echo 'PASS: native Godot APK installed and launched on API 34 emulator'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Godot-Android-native-startup
+          path: dist/native-login.png
+      - name: Publish signed development APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=godot-android-v0.6.0
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fx AI-XKX-Godot-v0.6.0.apk
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "AI侠客行 · Godot 原生3D v0.6.0" --notes "新增男女古装外观编辑、肤色和体型、兽族配饰，改进脚底接地和动作。使用新签名热更新渠道，服务器账号存档不变。客户端新签名可能需要卸载旧版再安装。测试签名，非应用商店正式发行。" --prerelease dist/AI-XKX-Godot-v0.6.0.apk dist/SHA256SUMS-Godot-v0.6.0.txt
+          fi
+      - name: Publish v2 signed baseline content without touching previous channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp godot-release-v2/client.pck dist/client-6.pck
+          cp godot-release-v2/latest.json dist/latest.json
+          if ! gh release view godot-content-v2 >/dev/null 2>&1; then
+            gh release create godot-content-v2 --target "$GITHUB_SHA" --title 'AI侠客行 · 新版签名资源更新' --notes '适用于 v0.6.0 新信任链。旧客户端继续使用旧更新渠道。' --prerelease dist/client-6.pck dist/latest.json
+          else
+            mkdir -p /tmp/baseline
+            gh release download godot-content-v2 --pattern client-6.pck --dir /tmp/baseline
+            cmp dist/client-6.pck /tmp/baseline/client-6.pck
+          fi
