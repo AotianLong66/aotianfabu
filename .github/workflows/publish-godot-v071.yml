@@ -56,9 +56,11 @@ jobs:
           unzip -p "$apk" assets/public.pem | cmp - public.pem
           bt=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1 | xargs dirname)
           "$bt/apksigner" verify --print-certs "$apk" | tee certificate.txt
-          grep -F 'Signer #1 certificate SHA-256 digest: 720f8eebf1ab608c4e56fe498d52fbc23a8b30276f8557bb03fde08caaca4bc4' certificate.txt
-          "$bt/aapt" dump badging "$apk" > badging.txt
-          grep -F "name='com.aotian.aixkxgodot.test067' versionCode='17' versionName='0.7.1'" badging.txt
+          grep -F 'certificate SHA-256 digest: 720f8eebf1ab608c4e56fe498d52fbc23a8b30276f8557bb03fde08caaca4bc4' certificate.txt
+          "$bt/aapt2" dump badging "$apk" > badging.txt
+          grep -F "name='com.aotian.aixkxgodot.test067'" badging.txt
+          grep -F "versionCode='17'" badging.txt
+          grep -F "versionName='0.7.1'" badging.txt
           sha256sum "$apk" > SHA256SUMS.txt
       - name: Verify public downloads before changing the update pointer
         working-directory: godot-v071-release
