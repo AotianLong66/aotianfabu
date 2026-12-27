@@ -19,7 +19,7 @@ jobs:
       - name: Verify compiled game resource pack
         run: |
           gzip -dc godot-release/client.pck.gz > godot-release/client.pck
-          echo 'e524005746f2248cc581c510098aca51a5f72d879e23084ab0c0047e405ce6dc  godot-release/client.pck' | sha256sum -c -
+          echo 'cf05ebbca892132dae0181a691eaf70f21346ab48a444d3d3eb5b284fb9232d8  godot-release/client.pck' | sha256sum -c -
       - name: Install pinned official Godot 4.6.3 and Android export template
         shell: bash
         run: |
@@ -64,16 +64,16 @@ jobs:
         run: |
           mkdir -p dist
           Godot_v4.6.3-stable_linux.x86_64 --headless --path godot-release --editor --import --quit
-          Godot_v4.6.3-stable_linux.x86_64 --headless --path godot-release --export-debug Android "$GITHUB_WORKSPACE/dist/AI-XKX-Godot-v0.4.1.apk"
-          test -s dist/AI-XKX-Godot-v0.4.1.apk
+          Godot_v4.6.3-stable_linux.x86_64 --headless --path godot-release --export-debug Android "$GITHUB_WORKSPACE/dist/AI-XKX-Godot-v0.4.2.apk"
+          test -s dist/AI-XKX-Godot-v0.4.2.apk
           SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
-          "$SDK/build-tools/36.0.0/apksigner" verify --verbose --print-certs dist/AI-XKX-Godot-v0.4.1.apk
-          "$SDK/build-tools/36.0.0/aapt" dump badging dist/AI-XKX-Godot-v0.4.1.apk | tee dist/badging.txt
+          "$SDK/build-tools/36.0.0/apksigner" verify --verbose --print-certs dist/AI-XKX-Godot-v0.4.2.apk
+          "$SDK/build-tools/36.0.0/aapt" dump badging dist/AI-XKX-Godot-v0.4.2.apk | tee dist/badging.txt
           grep -q 'com.aotian.aixkxgodot' dist/badging.txt
-          (cd dist && sha256sum AI-XKX-Godot-v0.4.1.apk > SHA256SUMS-Godot-v0.4.1.txt)
+          (cd dist && sha256sum AI-XKX-Godot-v0.4.2.apk > SHA256SUMS-Godot-v0.4.2.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: AI-XKX-Godot-v0.4.1
+          name: AI-XKX-Godot-v0.4.2
           path: dist/
           if-no-files-found: error
       - name: Native Android API 34 startup smoke test
@@ -103,7 +103,7 @@ jobs:
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell input keyevent 82
-          adb install --no-incremental -r dist/AI-XKX-Godot-v0.4.1.apk
+          adb install --no-incremental -r dist/AI-XKX-Godot-v0.4.2.apk
           adb logcat -c
           adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.aotian.aixkxgodot
           adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.aotian.aixkxgodot
@@ -123,9 +123,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=godot-android-v0.4.1
+          tag=godot-android-v0.4.2
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fx AI-XKX-Godot-v0.4.1.apk
+            gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fx AI-XKX-Godot-v0.4.2.apk
           else
-            gh release create "$tag" --target "$GITHUB_SHA" --title "AI侠客行 · Godot 原生3D v0.4.1" --notes "Godot 4.6.3 原生引擎，独立地图、真实八方向传送口、放大摇杆、右侧快捷键不重叠、原创可活动古风主角模型。使用同服账号和服务器数据；当前优先在备用服验收。测试签名，非应用商店正式发行。" --prerelease dist/AI-XKX-Godot-v0.4.1.apk dist/SHA256SUMS-Godot-v0.4.1.txt
+            gh release create "$tag" --target "$GITHUB_SHA" --title "AI侠客行 · Godot 原生3D v0.4.2" --notes "Godot 4.6.3 原生引擎；修复网络延迟导致的走路卡停，移动与后台刷新分离；模拟2.2秒响应延迟连续行走和进出地图验收通过。使用同服账号和服务器数据；当前优先在备用服验收。测试签名，非应用商店正式发行。" --prerelease dist/AI-XKX-Godot-v0.4.2.apk dist/SHA256SUMS-Godot-v0.4.2.txt
           fi
