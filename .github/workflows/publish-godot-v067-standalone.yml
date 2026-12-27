@@ -1,0 +1,33 @@
+name: Publish AI XKX v0.6.7 standalone Android
+on:
+  push:
+    branches: ["release/godot-v067-standalone"]
+    paths: ["godot-v067-standalone/**", ".github/workflows/publish-godot-v067-standalone.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Reassemble and verify signed Android package
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd godot-v067-standalone
+          test "$(find chunks -name 'apk.part-*' | wc -l)" = 41
+          cat chunks/apk.part-* > AI-XKX-Godot-v0.6.7-test.apk
+          test "$(stat -c%s AI-XKX-Godot-v0.6.7-test.apk)" = 127236944
+          sha256sum -c SHA256SUMS.txt
+          signer="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          test -n "$signer"
+          "$signer" verify --verbose AI-XKX-Godot-v0.6.7-test.apk
+      - name: Create independent pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd godot-v067-standalone
+          gh release create godot-android-v0.6.7-test AI-XKX-Godot-v0.6.7-test.apk SHA256SUMS.txt --prerelease --target "$GITHUB_SHA" --title "AI侠客行 3D v0.6.7 独立体验版" --notes "独立 ARM64 Android 客户端，不覆盖现有 v0.6.0 热更新应用。NPC、野怪、宠物活动，武器动作与战斗特效。正式服需同步新版空间接口。"
