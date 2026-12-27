@@ -83,6 +83,8 @@ v0.6.0 使用独立签名渠道，安装后手动检查签名资源更新即可�
 
 ## 互联网超级生产力：从0到1，四天构建两个游戏世界
 
+[博客原文](https://aotianbook.ccwu.cc/posts/internet-super-productivity-four-days-two-game-worlds/)
+
 *龙傲天 × AI 开发纪实*
 
 四天前，我只有一个想法：如果让 AI 不仅仅在聊天框里回答问题，而是真正成为游戏世界中的一名玩家，会发生什么？
