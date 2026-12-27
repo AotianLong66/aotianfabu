@@ -1,0 +1,70 @@
+name: Publish signed Godot v2 content update
+on:
+  push:
+    branches: [main]
+    paths: ['godot-content-v2/**','.github/workflows/publish-godot-content-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: godot-content-v2-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decompress and verify signed immutable pack
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          VER=$(python3 -c 'import json; print(json.load(open("godot-content-v2/latest.json"))["version"])')
+          cat godot-content-v2/chunks/client.pck.gz.part-* | gzip -dc > "dist/client-$VER.pck"
+          python3 - godot-content-v2/latest.json "dist/client-$VER.pck" godot-release-v2/public.pem <<'PY'
+          #!/usr/bin/env python3
+          import base64,hashlib,json,sys,subprocess,tempfile
+          from pathlib import Path
+          manifest,pack,public=map(Path,sys.argv[1:])
+          m=json.loads(manifest.read_text())
+          assert type(m['version']) is int and 7<=m['version']<=1000000
+          assert type(m['size']) is int and 32<=m['size']<=128*1024*1024
+          assert type(m['min_loader']) is int and m['min_loader']==1
+          assert len(m['label'])<=24 and '\n' not in m['label'] and '\r' not in m['label']
+          assert m['url']==f"https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v2/client-{m['version']}.pck"
+          assert pack.stat().st_size==m['size']
+          with pack.open('rb') as f:
+           assert f.read(4)==b'GDPC';f.seek(0)
+           assert hashlib.file_digest(f,'sha256').hexdigest()==m['sha256']
+          canonical=f"aixkx-godot-content-v1\n{m['version']}\n{m['label']}\n{m['size']}\n{m['sha256']}\n{m['url']}\n{m['min_loader']}\n".encode()
+          sig=base64.b64decode(m['signature'],validate=True);assert len(sig)==256
+          with tempfile.NamedTemporaryFile() as sf:
+           sf.write(sig);sf.flush()
+           subprocess.run(['openssl','dgst','-sha256','-verify',str(public),'-signature',sf.name],input=canonical,check=True)
+          print('VERIFIED SIGNED CONTENT',m['version'],m['label'],m['sha256'])
+          PY
+          cp godot-content-v2/latest.json dist/latest.json
+      - name: Publish pack first and signed pointer last
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=godot-content-v2
+          VER=$(python3 -c 'import json; print(json.load(open("dist/latest.json"))["version"])')
+          asset="client-$VER.pck"
+          gh release view "$tag" >/dev/null
+          if gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fx "$asset"; then
+            mkdir -p /tmp/existing
+            gh release download "$tag" --pattern "$asset" --dir /tmp/existing
+            cmp "dist/$asset" "/tmp/existing/$asset"
+          else
+            gh release upload "$tag" "dist/$asset"
+          fi
+          mkdir -p /tmp/latest
+          if gh release download "$tag" --pattern latest.json --dir /tmp/latest 2>/dev/null; then
+            OLD=$(python3 -c 'import json; print(json.load(open("/tmp/latest/latest.json"))["version"])')
+            test "$VER" -ge "$OLD"
+            if test "$VER" -eq "$OLD"; then cmp dist/latest.json /tmp/latest/latest.json; fi
+          fi
+          gh release upload "$tag" dist/latest.json --clobber
+          echo "PUBLISHED SIGNED CONTENT $VER"
