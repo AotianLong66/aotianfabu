@@ -111,16 +111,18 @@ jobs:
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell input keyevent 82
-          adb install -r dist/AI-XKX-Godot-v0.4.0.apk
+          curl -fL --retry 3 https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.4.0/AI-XKX-Godot-v0.4.0.apk -o /tmp/published.apk
+          echo '5b582aef5ab82e4164ed5a224dcfd8f5c333a7a22778f374431db02b07f8d799  /tmp/published.apk' | sha256sum -c -
+          adb install --no-incremental -r /tmp/published.apk
           adb logcat -c
-          ACT=$(sed -n "s/^launchable-activity: name='\([^']*\)'.*/\1/p" dist/badging.txt)
-          test -n "$ACT"
-          adb shell am start -W -n "com.aotian.aixkxgodot/$ACT"
+          adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.aotian.aixkxgodot
+          adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.aotian.aixkxgodot
           sleep 12
           adb shell pidof com.aotian.aixkxgodot | grep -E '[0-9]'
           adb shell dumpsys activity activities | grep -E '(mResumedActivity|topResumedActivity).*com.aotian.aixkxgodot'
           adb logcat -d -s AndroidRuntime:E Godot:I godot:I | tee /tmp/godot-startup.log
           if grep -q 'FATAL EXCEPTION' /tmp/godot-startup.log; then exit 1; fi
+          grep -q 'GODOT_PACK_LOADED' /tmp/godot-startup.log
           adb exec-out screencap -p > dist/native-login.png
           echo 'PASS: native Godot APK installed and launched on API 34 emulator'
       - uses: actions/upload-artifact@v4
