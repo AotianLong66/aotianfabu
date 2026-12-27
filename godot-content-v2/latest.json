@@ -1,9 +1,9 @@
 {
-  "version": 9,
-  "label": "0.6.3",
-  "size": 13503188,
-  "sha256": "5fa4ee9898e53b4e961687e7e3bc97ac384de5af3b7888d78ad0f8682a311fb7",
-  "url": "https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v2/client-9.pck",
+  "version": 10,
+  "label": "0.6.4",
+  "size": 13515576,
+  "sha256": "ed81b2cc052c788f5d8b40d3939d7d8a30176f8e3e812064d027f75b97ea8ef1",
+  "url": "https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v2/client-10.pck",
   "min_loader": 1,
-  "signature": "L2IcUWfpC9SVsCTKjnrcEenp+dtJoltnhaKLciNnob0zbeCldnv5T6lZQarqw2+y37ZarTEg+wNmuPK/I79cixLx/yJdxh2T2Uk5WtTlMEDNbYAWvyudfc3iOX7D3BNqj1b3c0PXoh1eDEhr2T3IjjnhoLUdrrIbPElJie46l/utVbVQ3uWt5/IwOge9raf/PYLNJRUzwN9NL6GMPgzpoYWUwpBOu84Gajjj2mRpJD4l3CE80HyErwgUoVpbz9vgEBh1mWOiY5NFpX+OPmwY2/qw6Njoo7Ww9l0CayBOrNWM8yvC/Z7OQ0tNHlC7gePSsC+U7RtEoPqIEEcJTi4gJw=="
+  "signature": "D/RrgORmAqLZyD7UUGIvNQ/McA0T3/7uUYNN5tJkT/JgIfGL2g5ci+Ms5opwp0yOGqS/kJFUNUBsnKdOu6cTXV8zWYvPdV5XcAwOUAc2v69ny2sO/+DZrN94XQIAIKYBdjXGllM3XQFTOpernHwosT2MNf+/BrCqTqljgA4l0mu9mdqiOux1HEcBm9hAV7+2GUjmeXETuBG2dcqQkSJS3QDjsqjvGck4bx7RnKJYj6PVkEhrLk/0b/U4v2ZCUBbnugjrRYvKuBCXhQYmAkC3U5YM1vvh3rAu5hmPEQzmB5MKhNI3SXej/eI9I8f7cA18JKOkXlbD7wL1MTnDgS66wQ=="
 }
