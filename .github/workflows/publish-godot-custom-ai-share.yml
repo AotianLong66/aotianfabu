@@ -1,0 +1,79 @@
+name: Stage and activate signed custom AI resource 24
+on:
+  push:
+    branches: [release/godot-v075-custom-ai-share]
+    paths: ['godot-custom-ai-share-release/**', '.github/workflows/publish-godot-custom-ai-share.yml']
+permissions:
+  contents: write
+concurrency: aixkx-v3-release
+jobs:
+  publish:
+    if: github.repository == 'AotianLong66/aotianfabu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reconstruct full content and verify original signature
+        working-directory: godot-custom-ai-share-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          check() { echo "$1  $2" | sha256sum -c -; }
+          base64 -d feature_panels.gdc.gz.b64 > feature_panels.gdc.gz
+          check a8f8a0afbe89feacdb5da2ddc1e1f66a237b3359decdc47ef6620d1df596a4f8 feature_panels.gdc.gz
+          gzip -dc feature_panels.gdc.gz > feature_panels.gdc
+          check 5aca5c078d3adca16bf905e4f5bb5b9460d06fb4861aa549ae87d8682306e815 feature_panels.gdc
+          check 4d1de77877bc3c60242c544dba047adf1d8e55770841407d355c97346e0e4d49 public.pem
+          check 4846e8b636092c08ab26b0ba8168c947cdad7ac5a11df4060d6801eeb2097d0b manifest-24.json
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-22.pck -o client-22.pck
+          check f806d59afd0d17d9464b38ac27a373035ac82f25ce6e097a123d45658f36e0b2 client-22.pck
+          python rebuild.py client-22.pck feature_panels.gdc client-24.pck
+          check 1d09bfe872cb6a58bcedc67ba4576134ec2dc13f794c8fa234dccd4705fb5430 client-24.pck
+          python - <<'PY'
+          import json,hashlib,base64,pathlib
+          p=pathlib.Path('client-24.pck')
+          m=json.load(open('manifest-24.json'))
+          assert m['channel']=='godot-content-v3' and m['version']==24 and m['label']=='0.7.5-custom-ai-share'
+          assert m['url']=='https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-24.pck'
+          assert m['size']==p.stat().st_size and m['sha256']==hashlib.sha256(p.read_bytes()).hexdigest()
+          fields=('channel','version','label','size','sha256','url','min_loader','engine')
+          pathlib.Path('canonical').write_bytes('\n'.join(str(m[k]) for k in fields).encode())
+          pathlib.Path('manifest.sig').write_bytes(base64.b64decode(m['signature']))
+          PY
+          openssl dgst -sha256 -verify public.pem -signature manifest.sig canonical
+      - name: Upload and verify complete resource; activate only after approved marker
+        working-directory: godot-custom-ai-share-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          old=0a169e6f784be8050334994d58e3a3f9122f3742
+          channel=godot-content-v3
+          endpoint="repos/$GITHUB_REPOSITORY/contents/$channel/latest.json"
+          test "$(gh api "$endpoint?ref=main" --jq .sha)" = "$old"
+          verify_public() {
+            curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/$channel/$1?t=$(date +%s)" -o verify.tmp
+            cmp "$1" verify.tmp
+          }
+          ensure_asset() {
+            if ! gh release view "$channel" --json assets --jq '.assets[].name' | grep -Fx "$1"; then
+              gh release upload "$channel" "$1"
+            fi
+            verify_public "$1"
+          }
+          ensure_asset client-24.pck
+          ensure_asset manifest-24.json
+          test "$(gh api "$endpoint?ref=main" --jq .sha)" = "$old"
+          if ! test -f activate-approved.txt; then
+            echo 'Signed candidate staged and public bytes verified; latest unchanged.'
+            exit 0
+          fi
+          test "$(cat activate-approved.txt)" = "version 24 approved for activation"
+          cp manifest-24.json latest.json
+          gh release upload "$channel" latest.json --clobber
+          verify_public latest.json
+          gh api --method PUT "$endpoint" -f branch=main -f message='Publish signed content v3 version 24 (custom AI)' -f sha="$old" -f content="$(base64 -w0 latest.json)" --jq .commit.sha
+          gh api "$endpoint?ref=main" --jq .content | base64 -d | cmp - latest.json
