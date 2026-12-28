@@ -1,0 +1,66 @@
+name: AI XKX 0.7.5-r3 registration launcher
+on:
+  push:
+    branches: [release/godot-v075-r3-launcher]
+    paths: ['godot-v075-r3-release/**', '.github/workflows/publish-godot-v075-r3.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency: aixkx-v3-release
+jobs:
+  publish:
+    if: github.repository == 'AotianLong66/aotianfabu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Rebuild and verify exact signed launcher APK
+        working-directory: godot-v075-r3-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xdelta3
+          check() { echo "$1  $2" | sha256sum -c -; }
+          check 036a7a3242e28bcdeb2c35ba1b84ad9c1f2986c38510e675ad66cce9aab31518 loader-r3.xd3
+          curl -fsSL --retry 4 https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.7.5-r2/AI-XKX-Godot-v0.7.5-r2.apk -o base-v075-r2.apk
+          check d1eecd39d73b651bfd0a509347af30447bf821d85d15502e622811939546857a base-v075-r2.apk
+          apk=AI-XKX-Godot-v0.7.5-r3.apk
+          xdelta3 -d -B 536870912 -s base-v075-r2.apk loader-r3.xd3 "$apk"
+          check 96e2e3bc914d12ade731307fe4b1b1f24bfc044f7c436b7cd84dddff80f42839 "$apk"
+          unzip -p "$apk" assets/client.pck > embedded.pck
+          check 5107b489536721434cedef9402ac9b907b349fbbb55ce6766ccca3a5e07fb501 embedded.pck
+          unzip -p base-v075-r2.apk assets/public.pem > base-public.pem
+          unzip -p "$apk" assets/public.pem | cmp - base-public.pem
+          bt=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1 | xargs dirname)
+          "$bt/apksigner" verify --print-certs "$apk" | tee certificate.txt
+          grep -F 'certificate SHA-256 digest: 720f8eebf1ab608c4e56fe498d52fbc23a8b30276f8557bb03fde08caaca4bc4' certificate.txt
+          "$bt/aapt2" dump badging "$apk" > badging.txt
+          grep -F "name='com.aotian.aixkxgodot.test067'" badging.txt
+          grep -F "versionCode='23'" badging.txt
+          grep -F "versionName='0.7.5'" badging.txt
+          sha256sum "$apk" > SHA256SUMS.txt
+      - name: Publish and verify publicly downloadable launcher repair
+        working-directory: godot-v075-r3-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=AI-XKX-Godot-v0.7.5-r3.apk
+          tag=godot-android-v0.7.5-r3
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" "$apk" SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title 'AI侠客行 3D v0.7.5-r3 双服注册入口' --notes '启动检测页新增正式服和备用服网页注册入口，说明同服网页与3D世界、账号、存档互通；双服存档独立。正式服开放注册，备用服保留原注册规则。默认无需联网检测，保留签名、包名、资源21及存档；无须重启服务器，需覆盖安装一次。'
+          fi
+          for file in "$apk" SHA256SUMS.txt; do
+            if ! gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fx "$file"; then
+              gh release upload "$tag" "$file"
+            fi
+            curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$file" -o verify.tmp
+            cmp "$file" verify.tmp
+          done
+          # No PCK or latest.json mutation: game content version 21 unchanged.
+
+          gh workflow run sync-latest-android.yml --ref main --repo "$GITHUB_REPOSITORY"
