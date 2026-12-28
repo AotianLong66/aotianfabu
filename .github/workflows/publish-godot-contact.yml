@@ -1,0 +1,74 @@
+name: Publish signed developer contact resource 22
+on:
+  push:
+    branches: [release/godot-v075-contact]
+    paths: ['godot-contact-release/**', '.github/workflows/publish-godot-contact.yml']
+permissions:
+  contents: write
+concurrency: aixkx-v3-release
+jobs:
+  publish:
+    if: github.repository == 'AotianLong66/aotianfabu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reconstruct full content and verify original signature
+        working-directory: godot-contact-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          check() { echo "$1  $2" | sha256sum -c -; }
+          base64 -d main.gdc.gz.b64 > main.gdc.gz
+          check dfd08e391991fc1d8c0b35b4974a09f8e15aa7655b2dbfede1c59c99d473bdd1 main.gdc.gz
+          gzip -dc main.gdc.gz > main.gdc
+          check 4bd4a6e021339580d9602a9621be995e6e7d3a647be0f89eb5f79d5bfc2b849f main.gdc
+          check 4d1de77877bc3c60242c544dba047adf1d8e55770841407d355c97346e0e4d49 public.pem
+          check 7c33686dfed37c9e022bc51d8ae03f470a31174df7abb0d777afec6153691dca manifest-22.json
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-21.pck -o client-21.pck
+          check 5107b489536721434cedef9402ac9b907b349fbbb55ce6766ccca3a5e07fb501 client-21.pck
+          python rebuild.py client-21.pck main.gdc client-22.pck
+          check f806d59afd0d17d9464b38ac27a373035ac82f25ce6e097a123d45658f36e0b2 client-22.pck
+          python - <<'PY'
+          import json,hashlib,base64,pathlib
+          p=pathlib.Path('client-22.pck')
+          m=json.load(open('manifest-22.json'))
+          assert m['channel']=='godot-content-v3' and m['version']==22 and m['label']=='0.7.5-contact'
+          assert m['url']=='https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-22.pck'
+          assert m['size']==p.stat().st_size and m['sha256']==hashlib.sha256(p.read_bytes()).hexdigest()
+          fields=('channel','version','label','size','sha256','url','min_loader','engine')
+          pathlib.Path('canonical').write_bytes('\n'.join(str(m[k]) for k in fields).encode())
+          pathlib.Path('manifest.sig').write_bytes(base64.b64decode(m['signature']))
+          PY
+          openssl dgst -sha256 -verify public.pem -signature manifest.sig canonical
+      - name: Upload complete verified pack and then switch the signed manifest
+        working-directory: godot-contact-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          old=88cd67de649b1c5bbb87ea2f183403f9323dfa9f
+          channel=godot-content-v3
+          endpoint="repos/$GITHUB_REPOSITORY/contents/$channel/latest.json"
+          test "$(gh api "$endpoint?ref=main" --jq .sha)" = "$old"
+          verify_public() {
+            curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/$channel/$1?t=$(date +%s)" -o verify.tmp
+            cmp "$1" verify.tmp
+          }
+          ensure_asset() {
+            if ! gh release view "$channel" --json assets --jq '.assets[].name' | grep -Fx "$1"; then
+              gh release upload "$channel" "$1"
+            fi
+            verify_public "$1"
+          }
+          ensure_asset client-22.pck
+          ensure_asset manifest-22.json
+          test "$(gh api "$endpoint?ref=main" --jq .sha)" = "$old"
+          cp manifest-22.json latest.json
+          gh release upload "$channel" latest.json --clobber
+          verify_public latest.json
+          gh api --method PUT "$endpoint" -f branch=main -f message='Publish signed content v3 version 22 (developer contact)' -f sha="$old" -f content="$(base64 -w0 latest.json)" --jq .commit.sha
+          gh api "$endpoint?ref=main" --jq .content | base64 -d | cmp - latest.json
