@@ -1,0 +1,11 @@
+{
+  "channel": "godot-content-v3",
+  "version": 23,
+  "label": "0.7.5-custom-ai",
+  "size": 147813228,
+  "sha256": "8cd501e8e45d9671433338b79423320321b46e77fa185ce66f0da9fe40c0dfb6",
+  "url": "https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-23.pck",
+  "min_loader": 1,
+  "engine": "4.6.3",
+  "signature": "k0i9Q2quFjv8q+K4FXeVuDSXxuzPjZvqeZZ38xSCwuEH+nSe5APTC0cewxWqRQp2ASsUkuflItpn8/Q0uk2nVBHznUrs4hRBYqPiIQU2M4ztCV0OfBEapsBxAOSCLTRk8oe2yl6HihwmXs9QvstQhTTXoFc+Iku619EXjPYB85j+70R6Fc2Vh5AMYtwiORSQ/XTLfkHazWQxoclkwop2yd6gJArWJ/zaI7gH3PnZYNstVf88CcUnSZTioF7+u/xmVydl/i5ARfRQDOu7VZzk9/hke90yG/uslFheMpAKa2GXiX5k255qyxxufSgMqmFUSkXTVvl6l5T2Akq2hh8oJWiqqMHcnov5DnGZMh1zX0029OjoQTSHiMSpOZBQbP9VDArARJAwSI1KH0EFHHin1sDOtlyfDMo/9MGcBBmpv5on7AZJFqOd1nDn9V4n+ywQAqGawcKrtMp3ekqh4h0onmzvBv2fC7NLD/uoPVS7UVWsu8061mQhN44A2YUaBUwZ"
+}
