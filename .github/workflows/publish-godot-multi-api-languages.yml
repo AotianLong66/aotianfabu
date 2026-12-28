@@ -84,7 +84,7 @@ jobs:
               if [[ "$state" == uploaded ]]; then verify_public "$file"; return; fi
               if [[ -n "$asset" ]]; then
                 test "$state" = starter
-                test "$file" != latest.json
+                if [[ "$file" == latest.json ]]; then test -f activate-approved.txt; test "$(cat activate-approved.txt)" = "version 26 approved for activation"; fi
                 id="$(jq -r .id <<<"$asset")"
                 echo "Removing only incomplete candidate asset $file"
                 delete_candidate "$id"
@@ -108,10 +108,36 @@ jobs:
           fi
           test "$(cat activate-approved.txt)" = "version 26 approved for activation"
           cp manifest-26.json latest.json
-          # Same established release replacement workflow, now bounded and explicit.
-          echo "Updating release latest using approved marker"
-          timeout 120 gh release upload "$channel" latest.json --clobber
+          # Make the previous latest recoverable before replacing it; both
+          # PCKs remain immutable. This runs ONLY after the approved marker.
+          curl -fsSL --connect-timeout 10 --max-time 60 --retry 2 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/$channel/latest.json?t=$(date +%s)" -o previous-latest.json
+          if ! cmp -s latest.json previous-latest.json; then
+            check_previous=4846e8b636092c08ab26b0ba8168c947cdad7ac5a11df4060d6801eeb2097d0b
+            echo "$check_previous  previous-latest.json" | sha256sum -c -
+            json_get "$endpoint" | jq -r .content | base64 -d | cmp - previous-latest.json
+            previous="$(get_asset latest.json)"
+            test "$(jq -r .state <<<"$previous")" = uploaded
+            pid="$(jq -r .id <<<"$previous")"; [[ "$pid" =~ ^[0-9]+$ ]]
+            backup=latest-v24-before-v26.json
+            test -z "$(get_asset "$backup")"
+            echo "Preserving previous v24 release latest as $backup"
+            curl -fsS --connect-timeout 15 --max-time 40 -X PATCH -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" --data "$(jq -cn --arg n "$backup" '{name:$n}')" "$api/releases/assets/$pid" -o previous-rename.json
+            jq -er --arg n "$backup" '.name==$n' previous-rename.json >/dev/null
+            if ! ensure_asset latest.json; then
+              echo "New latest upload failed; attempting safe rollback to prior manifest"
+              partial="$(get_asset latest.json)"
+              if [[ "$(jq -r .state <<<"$partial")" == starter ]]; then delete_candidate "$(jq -r .id <<<"$partial")"; fi
+              if test -z "$(get_asset latest.json)"; then
+                curl -fsS --connect-timeout 15 --max-time 40 -X PATCH -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" --data '{"name":"latest.json"}' "$api/releases/assets/$pid" -o rollback-response.json
+              fi
+              exit 1
+            fi
+          fi
           verify_public latest.json
-          echo "Updating raw latest with original expected blob SHA"
-          timeout 40 gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$channel/latest.json" -f branch=main -f message="Publish signed content v3 version 26 (multi API and languages)" -f sha="$old" -f content="$(base64 -w0 latest.json)" --jq .commit.sha
+          check_old
+          echo "Updating raw latest with original expected blob SHA via official contents API"
+          jq -cn --arg content "$(base64 -w0 latest.json)" --arg sha "$old" '{branch:"main",message:"Publish signed content v3 version 26 (multi API and languages)",sha:$sha,content:$content}' > raw-latest-request.json
+          curl -fsS --connect-timeout 15 --max-time 40 -X PUT -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" --data @raw-latest-request.json "$api/contents/$channel/latest.json" -o raw-latest-response.json
+          jq -er .commit.sha raw-latest-response.json
           json_get "$endpoint" | jq -r .content | base64 -d | cmp - latest.json
+          echo "Approved signed version 26 active on both Release and raw main manifests."
