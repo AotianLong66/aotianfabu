@@ -8,14 +8,16 @@
 
 ## 开始游戏
 
-- [正式服 · 网页文字版](https://aixkx.go.altare.global/)
-- [备用服 · 网页文字版](https://aixkx.ccwu.cc/)（账号和存档独立）
+- [正式服 · 网页文字版（推荐·开放注册）](https://aixkx.go.altare.global/)
+- [备用测试服 · 网页文字版（需邀请码）](https://aixkx.ccwu.cc/)（账号和存档独立）
 - **[Android 3D 最新体验版 APK（64 位 ARM，固定下载地址）](https://github.com/AotianLong66/aotianfabu/releases/download/android-latest/AI-XKX-Latest.apk)** · [SHA-256 校验文件](https://github.com/AotianLong66/aotianfabu/releases/download/android-latest/SHA256SUMS-latest.txt) · [当前源版本](https://github.com/AotianLong66/aotianfabu/releases/download/android-latest/latest-info.json)
 - v0.7.5 内含完整签名资源 21。龙宠颈部圆润红鳞、四足步态，拳掌腿与兵器动作、技能光效、网页同款 BUFF 图标、六款独立发型及四套服装可搭配与染色，保留原有侠客服和汉服。传送阵防反跳、室内门与相邻出口景观已更新。外观与传送阵功能需配套正式服新版本；正式服配套新版本已激活，健康检查正常。同签名体验版可覆盖安装，手机表现待实际验收。
 
-- 最新启动器修复版 0.7.5-r2（APK versionCode 22）默认不联网检查，可直接进入已验证的本地游戏资源；检查、下载均可取消并新增备用签名清单镜像。原游戏资源21、存档和服务器不变，需同签名覆盖安装一次。固定下载入口由发布工作流按版本核验更新，并有定时检查作为兜底。
+- 最新启动器 0.7.5-r4（APK versionCode 24）新增正式服（推荐、开放注册）和备用测试服（需邀请码）网页注册按钮，提示同一服务器网页与 3D 客户端账号、世界、存档互通。默认不联网检查，可直接进入已验证的本地游戏资源；检查、下载均可取消并新增备用签名清单镜像。原游戏资源21、存档和服务器不变，需同签名覆盖安装一次。固定下载入口由发布工作流按版本核验更新，并有定时检查作为兜底。
 
-### 历史版本
+### 版本下载
+
+- [Android Godot 原生3D v0.7.5-r4 双服注册引导版 APK](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.7.5-r4/AI-XKX-Godot-v0.7.5-r4.apk)
 
 - [Android Godot 原生3D v0.7.5-r2 启动器修复版 APK](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.7.5-r2/AI-XKX-Godot-v0.7.5-r2.apk)
 - [Android Godot 原生3D v0.7.5 原体验版 APK](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.7.5-test/AI-XKX-Godot-v0.7.5-test.apk)
