@@ -1,0 +1,79 @@
+name: Stage and activate signed multi API languages resource 26
+on:
+  push:
+    branches: [release/godot-v075-multi-api-languages]
+    paths: ['godot-multi-api-languages-release/**', '.github/workflows/publish-godot-multi-api-languages.yml']
+permissions:
+  contents: write
+concurrency: aixkx-v3-release
+jobs:
+  publish:
+    if: github.repository == 'AotianLong66/aotianfabu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reconstruct full content and verify original signature
+        working-directory: godot-multi-api-languages-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          check() { echo "$1  $2" | sha256sum -c -; }
+          for name in main feature_panels ui_text chat_feed world jianghu_map buff_status; do
+            cat parts/"$name.gdc.gz.part-"* > "$name.gdc.gz"
+          done
+          sha256sum -c gz-checksums.txt
+          check 4d1de77877bc3c60242c544dba047adf1d8e55770841407d355c97346e0e4d49 public.pem
+          check 476cde426abdd41d0b69292e61e253e7cfbf22908e8493b1e74eec72ae6d05d3 manifest-26.json
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-24.pck -o client-24.pck
+          check 1d09bfe872cb6a58bcedc67ba4576134ec2dc13f794c8fa234dccd4705fb5430 client-24.pck
+          python rebuild26.py client-24.pck . client-26.pck
+          check 779078a86acc4c38f29f52f416b584d15b835b0051b45c939d927d9f48f4f230 client-26.pck
+          python - <<'PY'
+          import json,hashlib,base64,pathlib
+          p=pathlib.Path('client-26.pck')
+          m=json.load(open('manifest-26.json'))
+          assert m['channel']=='godot-content-v3' and m['version']==26 and m['label']=='0.7.5-multi-api-languages'
+          assert m['url']=='https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-26.pck'
+          assert m['size']==p.stat().st_size and m['sha256']==hashlib.sha256(p.read_bytes()).hexdigest()
+          fields=('channel','version','label','size','sha256','url','min_loader','engine')
+          pathlib.Path('canonical').write_bytes('\n'.join(str(m[k]) for k in fields).encode())
+          pathlib.Path('manifest.sig').write_bytes(base64.b64decode(m['signature']))
+          PY
+          openssl dgst -sha256 -verify public.pem -signature manifest.sig canonical
+      - name: Upload and verify complete resource; activate only after approved marker
+        working-directory: godot-multi-api-languages-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          old=27688231a8501831cdfbe9a245fdc7e372937120
+          channel=godot-content-v3
+          endpoint="repos/$GITHUB_REPOSITORY/contents/$channel/latest.json"
+          test "$(gh api "$endpoint?ref=main" --jq .sha)" = "$old"
+          verify_public() {
+            curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/$channel/$1?t=$(date +%s)" -o verify.tmp
+            cmp "$1" verify.tmp
+          }
+          ensure_asset() {
+            if ! gh release view "$channel" --json assets --jq '.assets[].name' | grep -Fx "$1"; then
+              gh release upload "$channel" "$1"
+            fi
+            verify_public "$1"
+          }
+          ensure_asset client-26.pck
+          ensure_asset manifest-26.json
+          test "$(gh api "$endpoint?ref=main" --jq .sha)" = "$old"
+          if ! test -f activate-approved.txt; then
+            echo 'Signed candidate staged and public bytes verified; latest unchanged.'
+            exit 0
+          fi
+          test "$(cat activate-approved.txt)" = "version 26 approved for activation"
+          cp manifest-26.json latest.json
+          gh release upload "$channel" latest.json --clobber
+          verify_public latest.json
+          gh api --method PUT "$endpoint" -f branch=main -f message='Publish signed content v3 version 26 (multi API and languages)' -f sha="$old" -f content="$(base64 -w0 latest.json)" --jq .commit.sha
+          gh api "$endpoint?ref=main" --jq .content | base64 -d | cmp - latest.json
