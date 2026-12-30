@@ -1,0 +1,117 @@
+name: Stage and activate signed trilingual resource 28
+on:
+  push:
+    branches: [release/godot-v075-trilingual28]
+    paths: ['godot-trilingual28-release/**', '.github/workflows/publish-godot-trilingual28.yml']
+permissions:
+  contents: write
+concurrency: aixkx-v3-release
+jobs:
+  publish:
+    if: github.repository == 'AotianLong66/aotianfabu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reconstruct full content and verify original signature
+        working-directory: godot-trilingual28-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          check() { echo "$1  $2" | sha256sum -c -; }
+          for name in main feature_panels ui_text world; do
+            cat parts/"$name.gdc.gz.part-"* > "$name.gdc.gz"
+          done
+          sha256sum -c gz-checksums.txt
+          check 4d1de77877bc3c60242c544dba047adf1d8e55770841407d355c97346e0e4d49 public.pem
+          check 45ca51f23f91a54bf0a682b7caa4fdace5961212237bff9220fdf65b20254118 manifest-28.json
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-27.pck -o client-27.pck
+          check 19d6b3434945332b7b37db519a82bfe72f1a995b598f5b104a14c7c6afdd4946 client-27.pck
+          python rebuild28.py client-27.pck . client-28.pck
+          check adf28443a3f4009848a470007ef0fa5632416715d2463fbec1b70da0993f24ad client-28.pck
+          python - <<'PY'
+          import json,hashlib,base64,pathlib
+          p=pathlib.Path('client-28.pck')
+          m=json.load(open('manifest-28.json'))
+          assert m['channel']=='godot-content-v3' and m['version']==28 and m['label']=='0.7.5-trilingual-commands'
+          assert m['url']=='https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-28.pck'
+          assert m['size']==p.stat().st_size and m['sha256']==hashlib.sha256(p.read_bytes()).hexdigest()
+          fields=('channel','version','label','size','sha256','url','min_loader','engine')
+          pathlib.Path('canonical').write_bytes('\n'.join(str(m[k]) for k in fields).encode())
+          pathlib.Path('manifest.sig').write_bytes(base64.b64decode(m['signature']))
+          PY
+          openssl dgst -sha256 -verify public.pem -signature manifest.sig canonical
+      - name: Upload and verify complete resource; activate only after approved marker
+        working-directory: godot-trilingual28-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          old=991db305ba700f93e89c84f31ea0fe773c8fe2ef
+          channel=godot-content-v3
+          api="https://api.github.com/repos/$GITHUB_REPOSITORY"
+          endpoint="$api/contents/$channel/latest.json?ref=main"
+          json_get() {
+            curl -fsS --connect-timeout 10 --max-time 25 --retry 2 --retry-delay 2 --retry-all-errors -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$1"
+          }
+          check_old() { echo "Inspecting raw latest lease"; test "$(json_get "$endpoint" | jq -r .sha)" = "$old"; }
+          check_old
+          echo "Reading existing GitHub release metadata"
+          rid="$(json_get "$api/releases/tags/$channel" | jq -r .id)"
+          [[ "$rid" =~ ^[0-9]+$ ]]
+          assets="$api/releases/$rid/assets?per_page=100"
+          upload="https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$rid/assets"
+          verify_public() {
+            echo "Downloading public $1 for byte comparison"
+            curl -fsSL --connect-timeout 10 --max-time 120 --retry 3 --retry-delay 3 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/$channel/$1?t=$(date +%s)" -o verify.tmp
+            cmp "$1" verify.tmp
+          }
+          get_asset() { json_get "$assets" | jq -c --arg name "$1" '.[] | select(.name==$name)'; }
+          delete_candidate() {
+            # Only delete an incomplete, never-activated candidate upload, not any existing release.
+            [[ "$1" =~ ^[0-9]+$ ]]
+            curl -fsS --connect-timeout 10 --max-time 25 -X DELETE -H "Authorization: Bearer $GH_TOKEN" "$api/releases/assets/$1"
+          }
+          ensure_asset() {
+            local file="$1" state id asset try
+            for try in 1 2 3; do
+              echo "Inspecting $file (attempt $try)"
+              asset="$(get_asset "$file")"
+              state="$(jq -r .state <<<"$asset")"
+              if [[ "$state" == uploaded ]]; then verify_public "$file"; return; fi
+              if [[ -n "$asset" ]]; then
+                test "$state" = starter
+                test "$file" != latest.json
+                id="$(jq -r .id <<<"$asset")"
+                echo "Removing only incomplete candidate asset $file"
+                delete_candidate "$id"
+              fi
+              echo "Uploading $file to official release API"
+              if curl -fsS --connect-timeout 15 --max-time 240 -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" --data-binary "@$file" "$upload?name=$file" -o upload-response.json; then
+                jq -er --arg name "$file" '.name==$name and .state=="uploaded"' upload-response.json >/dev/null
+                verify_public "$file"; return
+              fi
+              echo "Upload did not complete; checking server asset on next attempt"
+              sleep 4
+            done
+            echo "Candidate upload failed after bounded attempts" >&2; return 1
+          }
+          ensure_asset client-28.pck
+          ensure_asset manifest-28.json
+          check_old
+          if ! test -f activate-approved.txt; then
+            echo "Signed candidate staged and public bytes verified; latest unchanged."
+            exit 0
+          fi
+          test "$(cat activate-approved.txt)" = "version 28 approved for activation"
+          cp manifest-28.json latest.json
+          # Same established release replacement workflow, now bounded and explicit.
+          echo "Updating release latest using approved marker"
+          timeout 120 gh release upload "$channel" latest.json --clobber
+          verify_public latest.json
+          echo "Updating raw latest with original expected blob SHA"
+          timeout 40 gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$channel/latest.json" -f branch=main -f message="Publish signed content v3 version 28 (trilingual commands and details)" -f sha="$old" -f content="$(base64 -w0 latest.json)" --jq .commit.sha
+          json_get "$endpoint" | jq -r .content | base64 -d | cmp - latest.json
