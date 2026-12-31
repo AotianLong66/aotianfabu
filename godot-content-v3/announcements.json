@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "version": 35,
+  "notes": {
+    "zh-Hant": [
+      "三語介面與指令優化：選單、互動、任務資訊、紀事等跟隨選定語言；原自由發言與指令別名保留。",
+      "AI NPC 對話優化：依玩家發言語言回覆，改善自身與互動發起人身份欄位。",
+      "物品與裝備：固定物品名稱及描述、生成裝備及詞綴支援三語顯示；保留自訂名稱與描述。",
+      "3D 普通交互範圍20米，非寵物近戰6米、弓18米；走過傳送陣中心後再傳送，避免抵達後輕觸搖桿返回。",
+      "請透過檢查熱更新取得最新資源，無需重新下載APK。"
+    ],
+    "zh-Hans": [
+      "三语界面与指令优化：菜单、互动、任务信息、纪事等跟随选定语言；原自由发言与指令别名保留。",
+      "AI NPC 对话优化：依玩家发言语言回复，改善自身与互动发起人身份字段。",
+      "物品与装备：固定物品名称及描述、生成装备及词缀支持三语显示；保留自定义名称与描述。",
+      "3D 普通交互范围20米，非宠物近战6米、弓18米；走过传送阵中心后再传送，避免到达后轻触摇杆返回。",
+      "请通过检查热更新取得最新资源，无需重新下载APK。"
+    ],
+    "en": [
+      "Trilingual UI and commands: menus, interactions, quest information and journal follow the selected language; existing command aliases and original chat remain intact.",
+      "AI NPC dialogue improvements: language-aware replies and clearer NPC/initiator identity fields.",
+      "Items and gear: trilingual fixed-item names and descriptions, generated gear and affixes; custom names and descriptions stay intact.",
+      "3D: normal interactions within 20 m, non-pet melee within 6 m, bow within 18 m. Step past the portal center to travel; arriving players will not immediately return from a tiny joystick nudge.",
+      "Use Check hot update to get the latest content without reinstalling the APK."
+    ]
+  }
+}
