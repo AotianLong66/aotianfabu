@@ -1,0 +1,105 @@
+name: Publish verified combined content v36
+on:
+  push:
+    branches: [release/godot-v36-private-status]
+    paths: ['godot-v36-release/**', '.github/workflows/publish-godot-v36.yml']
+permissions:
+  contents: write
+concurrency:
+  group: aixkx-latest-apk-sync
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'AotianLong66/aotianfabu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reconstruct verified content and check original signature
+        working-directory: godot-v36-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          check() { echo "$1  $2" | sha256sum -c -; }
+          check d5d79c8551f599a4472717f2aad97166f954eb50fb212bd19bc4b488e578c2fa parts/client-35-to-36.zst.part-000
+          check ec04aaed1c71e5c5bdf37683d15b5ef4bf51c180b6252033f5038102f3d57da3 parts/client-35-to-36.zst.part-001
+          check 960e039905408cbc3f349db6cc5b74f124aba4fd1ecaf2fd8c0363874e1547b9 parts/client-35-to-36.zst.part-002
+          cat parts/client-35-to-36.zst.part-* > patch.zst
+          check 9669c19f6209f7bf1cf62552f9dbe74f8a93d799d4fd65d527e9099fe5c25eb3 patch.zst
+          curl -fsSL --retry 4 --retry-all-errors --max-time 150 https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-35.pck -o base.pck
+          check 67af59b97c860b8688b1757df6a52b9f7454f8fcb7190da6d2e1f4b110217b14 base.pck
+          zstd -d --patch-from=base.pck --long=28 patch.zst -o client-36.pck
+          check e6a4a7e965ed4f4fed61949a9c1f5dffa34c78e048ca9c14dd066cbc02c5d17c client-36.pck
+          check 4d1de77877bc3c60242c544dba047adf1d8e55770841407d355c97346e0e4d49 public.pem
+          check 9051cb13a9bb2587d05f946263aa8533d251a8921b79b6fcf137bfdb6a0c14fb manifest-36.json
+          check 7b3576e119efe5b87715c2cb4db196365feb42adcf158afd2b15b46ea54bfc65 announcements-36.json
+          python - <<'PY'
+          import json,hashlib,base64,pathlib
+          p=pathlib.Path('client-36.pck');m=json.load(open('manifest-36.json'));a=json.load(open('announcements-36.json'))
+          assert m['channel']=='godot-content-v3' and m['version']==36 and m['label']=='0.7.7-private-chat-status'
+          assert m['url']=='https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-36.pck'
+          assert m['size']==p.stat().st_size==149126556 and m['sha256']==hashlib.file_digest(p.open('rb'),'sha256').hexdigest()
+          assert m['min_loader']==1 and m['engine']=='4.6.3'
+          assert a['schema']==1 and a['version']==36 and set(a['notes'])=={'zh-Hant','zh-Hans','en'} and all(len(v)==5 for v in a['notes'].values())
+          fields=('channel','version','label','size','sha256','url','min_loader','engine')
+          pathlib.Path('canonical').write_bytes('\n'.join(str(m[k]) for k in fields).encode())
+          pathlib.Path('manifest.sig').write_bytes(base64.b64decode(m['signature'],validate=True))
+          PY
+          openssl dgst -sha256 -verify public.pem -signature manifest.sig canonical
+      - name: Publish immutable content, verify actual public bytes
+        working-directory: godot-v36-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          channel=godot-content-v3
+          for name in client-36.pck manifest-36.json; do
+            if ! gh release view "$channel" --json assets --jq '.assets[].name' | grep -Fx "$name"; then
+              gh release upload "$channel" "$name"
+            fi
+            curl -fsSL --retry 5 --retry-all-errors --max-time 180 "https://github.com/$GITHUB_REPOSITORY/releases/download/$channel/$name?t=$(date +%s)" -o verify.tmp
+            cmp "$name" verify.tmp
+          done
+      - name: Activate verified v36 manifest and trilingual announcement
+        working-directory: godot-v36-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          channel=godot-content-v3
+          mp="$channel/latest.json"
+          ap="$channel/announcements.json"
+          oldm=ee41a824e15a86b1275be97e6cd881f20bf3d98e
+          olda=d07605bea0b0b1910be8c89958f7ea25d44fb2d3
+          nm=$(git hash-object manifest-36.json)
+          na=$(git hash-object announcements-36.json)
+          head=$(gh api "$repo/git/ref/heads/main" --jq .object.sha)
+          currentm=$(gh api "$repo/contents/$mp?ref=$head" --jq .sha)
+          currenta=$(gh api "$repo/contents/$ap?ref=$head" --jq .sha)
+          if test "$currentm" = "$oldm" && test "$currenta" = "$olda"; then
+            basetree=$(gh api "$repo/git/commits/$head" --jq .tree.sha)
+            mblob=$(gh api --method POST "$repo/git/blobs" -f encoding=base64 -f content="$(base64 -w0 manifest-36.json)" --jq .sha)
+            ablob=$(gh api --method POST "$repo/git/blobs" -f encoding=base64 -f content="$(base64 -w0 announcements-36.json)" --jq .sha)
+            test "$mblob" = "$nm" && test "$ablob" = "$na"
+            tree=$(jq -n --arg base "$basetree" --arg mp "$mp" --arg ap "$ap" --arg m "$mblob" --arg a "$ablob" '{base_tree:$base,tree:[{path:$mp,mode:"100644",type:"blob",sha:$m},{path:$ap,mode:"100644",type:"blob",sha:$a}]}' | gh api --method POST "$repo/git/trees" --input - --jq .sha)
+            commit=$(jq -n --arg tree "$tree" --arg parent "$head" '{message:"Publish verified signed content v36 and announcements",tree:$tree,parents:[$parent]}' | gh api --method POST "$repo/git/commits" --input - --jq .sha)
+            gh api --method PATCH "$repo/git/refs/heads/main" -f sha="$commit" -F force=false --jq .object.sha
+          else
+            test "$currentm" = "$nm" && test "$currenta" = "$na"
+          fi
+          gh api "$repo/contents/$mp?ref=main" --jq .content | base64 -d | cmp - manifest-36.json
+          gh api "$repo/contents/$ap?ref=main" --jq .content | base64 -d | cmp - announcements-36.json
+          cp manifest-36.json latest.json
+          gh release upload "$channel" latest.json --clobber
+          curl -fsSL --retry 5 --retry-all-errors --max-time 60 "https://github.com/$GITHUB_REPOSITORY/releases/download/$channel/latest.json?t=$(date +%s)" -o verify.tmp
+          cmp latest.json verify.tmp
+          curl -fsSL --retry 5 --retry-all-errors --max-time 60 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/$mp?t=$(date +%s)" -o verify.tmp
+          cmp latest.json verify.tmp
+          curl -fsSL --retry 5 --retry-all-errors --max-time 60 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/$ap?t=$(date +%s)" -o verify.tmp
+          cmp announcements-36.json verify.tmp
+          echo 'Verified activated v36. APK and earlier versions untouched.'
