@@ -1,0 +1,107 @@
+name: Publish verified combined content v37
+on:
+  push:
+    branches: [release/godot-v37-action-receipts]
+    paths: ['godot-v37-release/**', '.github/workflows/publish-godot-v37.yml']
+permissions:
+  contents: write
+concurrency:
+  group: aixkx-latest-apk-sync
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'AotianLong66/aotianfabu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reconstruct verified content and check original signature
+        working-directory: godot-v37-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          check() { echo "$1  $2" | sha256sum -c -; }
+          check ab401961f4897fb2a1c4fa7a712d65c9fb42d1f4c4b9a0d0a542371fd8f8a5be parts/client-36-to-37.zst.part-000
+          check 41b41919b26bd9ab6fe17f0faaf3ef8bfb0560e339774a1011efd16c08bd108c parts/client-36-to-37.zst.part-001
+          check c1bead406155231d4074b7e24e1d043d8858b12f60ba3431b0f0dee82db4a8cd parts/client-36-to-37.zst.part-002
+          check c23a0205aedcab9579056a4348c8df654094d3fcc6f60d7f05913609a20c3b03 parts/client-36-to-37.zst.part-003
+          cat parts/client-36-to-37.zst.part-* > patch.zst
+          check 3d6de9ecec0e292dc0c8e0617f6f34d2ba4290a69d4d6a96c323a9ad461135f5 patch.zst
+          curl -fsSL --retry 4 --retry-all-errors --max-time 150 https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-36.pck -o base.pck
+          check e6a4a7e965ed4f4fed61949a9c1f5dffa34c78e048ca9c14dd066cbc02c5d17c base.pck
+          zstd -d --patch-from=base.pck --long=28 patch.zst -o client-37.pck
+          check e7aef43f0b24412c9d5fbde6772c8f8f06bcecac75c62b5e3a318e1f92c14415 client-37.pck
+          check 4d1de77877bc3c60242c544dba047adf1d8e55770841407d355c97346e0e4d49 public.pem
+          check b021b0e5f55ab8a33f4121e661fb7f38565fae604748ebe8378d232ab842af89 manifest-37.json
+          check 6eb9dda63970a86457ee42e1ed3dad8485202b3a8be3435f37ac6410b9b72a2b announcements-37.json
+          python - <<'PY'
+          import json,hashlib,base64,pathlib
+          p=pathlib.Path('client-37.pck');m=json.load(open('manifest-37.json'));a=json.load(open('announcements-37.json'))
+          assert m['channel']=='godot-content-v3' and m['version']==37 and m['label']=='0.7.7-action-receipts'
+          assert m['url']=='https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-37.pck'
+          assert m['size']==p.stat().st_size==149157164 and m['sha256']==hashlib.file_digest(p.open('rb'),'sha256').hexdigest()
+          assert m['min_loader']==1 and m['engine']=='4.6.3'
+          assert a['schema']==1 and a['version']==37 and set(a['notes'])=={'zh-Hant','zh-Hans','en'} and all(len(v)==5 for v in a['notes'].values())
+          fields=('channel','version','label','size','sha256','url','min_loader','engine')
+          pathlib.Path('canonical').write_bytes('\n'.join(str(m[k]) for k in fields).encode())
+          pathlib.Path('manifest.sig').write_bytes(base64.b64decode(m['signature'],validate=True))
+          PY
+          openssl dgst -sha256 -verify public.pem -signature manifest.sig canonical
+      - name: Publish immutable content, verify actual public bytes
+        working-directory: godot-v37-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          channel=godot-content-v3
+          for name in client-37.pck manifest-37.json; do
+            if ! gh release view "$channel" --json assets --jq '.assets[].name' | grep -Fx "$name"; then
+              gh release upload "$channel" "$name"
+            fi
+            curl -fsSL --retry 5 --retry-all-errors --max-time 180 "https://github.com/$GITHUB_REPOSITORY/releases/download/$channel/$name?t=$(date +%s)" -o verify.tmp
+            cmp "$name" verify.tmp
+          done
+      - name: Activate verified v37 manifest and trilingual announcement
+        if: ${{ hashFiles('godot-v37-release/activate-v37.txt') != '' }}
+        working-directory: godot-v37-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          channel=godot-content-v3
+          mp="$channel/latest.json"
+          ap="$channel/announcements.json"
+          oldm=396063a7bc933c93c56182b6e97452f6c2739e70
+          olda=f36cad4c7f18a6a4083386c17a179842fc49a539
+          nm=$(git hash-object manifest-37.json)
+          na=$(git hash-object announcements-37.json)
+          head=$(gh api "$repo/git/ref/heads/main" --jq .object.sha)
+          currentm=$(gh api "$repo/contents/$mp?ref=$head" --jq .sha)
+          currenta=$(gh api "$repo/contents/$ap?ref=$head" --jq .sha)
+          if test "$currentm" = "$oldm" && test "$currenta" = "$olda"; then
+            basetree=$(gh api "$repo/git/commits/$head" --jq .tree.sha)
+            mblob=$(gh api --method POST "$repo/git/blobs" -f encoding=base64 -f content="$(base64 -w0 manifest-37.json)" --jq .sha)
+            ablob=$(gh api --method POST "$repo/git/blobs" -f encoding=base64 -f content="$(base64 -w0 announcements-37.json)" --jq .sha)
+            test "$mblob" = "$nm" && test "$ablob" = "$na"
+            tree=$(jq -n --arg base "$basetree" --arg mp "$mp" --arg ap "$ap" --arg m "$mblob" --arg a "$ablob" '{base_tree:$base,tree:[{path:$mp,mode:"100644",type:"blob",sha:$m},{path:$ap,mode:"100644",type:"blob",sha:$a}]}' | gh api --method POST "$repo/git/trees" --input - --jq .sha)
+            commit=$(jq -n --arg tree "$tree" --arg parent "$head" '{message:"Publish verified signed content v37 and announcements",tree:$tree,parents:[$parent]}' | gh api --method POST "$repo/git/commits" --input - --jq .sha)
+            gh api --method PATCH "$repo/git/refs/heads/main" -f sha="$commit" -F force=false --jq .object.sha
+          else
+            test "$currentm" = "$nm" && test "$currenta" = "$na"
+          fi
+          gh api "$repo/contents/$mp?ref=main" --jq .content | base64 -d | cmp - manifest-37.json
+          gh api "$repo/contents/$ap?ref=main" --jq .content | base64 -d | cmp - announcements-37.json
+          cp manifest-37.json latest.json
+          gh release upload "$channel" latest.json --clobber
+          curl -fsSL --retry 5 --retry-all-errors --max-time 60 "https://github.com/$GITHUB_REPOSITORY/releases/download/$channel/latest.json?t=$(date +%s)" -o verify.tmp
+          cmp latest.json verify.tmp
+          curl -fsSL --retry 5 --retry-all-errors --max-time 60 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/$mp?t=$(date +%s)" -o verify.tmp
+          cmp latest.json verify.tmp
+          curl -fsSL --retry 5 --retry-all-errors --max-time 60 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/$ap?t=$(date +%s)" -o verify.tmp
+          cmp announcements-37.json verify.tmp
+          echo 'Verified activated v37. APK and earlier versions untouched.'
