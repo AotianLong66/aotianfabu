@@ -1,11 +1,11 @@
 {
   "channel": "godot-content-v3",
-  "version": 32,
-  "label": "0.7.7-journal-speech-frame",
-  "size": 149026892,
-  "sha256": "eeb2fc1fdbf51d73f27c75900db1afd7152f8820a85d8c0a2478425db5e9c037",
-  "url": "https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-32.pck",
+  "version": 33,
+  "label": "0.7.7-menu-locale-audit",
+  "size": 149039388,
+  "sha256": "2fc02ce2f34932db31c373790268dcd5e60cbe7cbf79b3e32d9cc23a6fe7242c",
+  "url": "https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-33.pck",
   "min_loader": 1,
   "engine": "4.6.3",
-  "signature": "Vz+AZuGNtp9hgWKSYCfNldOeUsxskJB3qeR/br7UYi3jXDznjmIF/nrh7ZRWZTm4dRPX6744+uNdafkqtCo35ooBygmftEAuLJzFuR4WHFqe0Wy/TvnAByw7u2YbOY2YBiYK79ZsMnv1IVjqhQP3U1Ov4seGmdUMEnBAEmad3oENwqK2elgJbiX7Gbq7Xe0wGnTyDGuXCHPA7I8+Sxo/G9wT3VQOpQTLYDx6wxBw3CkwfQP/Xz2TncidgFODBYHEs0gBfZSSNtp7PUJuFaSWKJoGX0nWj7IyaFOep0nAMG6/yF1G9M2LDEdXASYlZQI42ZpXSYGNMHmaDayAFXhnxepU/Ywcteua0qRNhCqBhyvE/lhAAneqCeTVH9xsmKtGdXJUxkw0ju10O1e2XmpdL8fhh/FXNVt32sKiWoNMpo2zM1LPnVr24RfScBkZuZ2rdM5JNJCLytEx+KLfLr0F+elpP5gzbG+mBmUuqCGtaDb6SxwjRQDUmkUBAtvEUE2n"
+  "signature": "C8O4lNeKN5thsJ9sSKszvkhser1Nwk80IQnzu7BfIOSUc+XWzn/UiivpnQZYU6sbzHYHwlj+hXZ3In9QTuZ6RhzTv9W4sWY5drvMeRSlW8EMOp9IaVv8pA+EHHccgCZuygeE501PU/PwsLG0G38Tokw1d7NYErtP3gBu9K0shAG0uXw97L6qsvhbVCBgM2bHptjZH7YWSGhmRUJ5hbMkN4Ip7C+kmWIdv59Pqe92nFIbAHawUg+jem9UMI7ZxPJGOwm7CJdnRXIAY717Wn/DWSKbvwQPHrwYB5REDm4R/IFSJt8yuwQhOKxe9/3lLHrlsGVaiWi7iM1QJjcVMjHFFSxk1SrTOJhAU4c5uHP1dKMEo0iD9YJ4ilCiswQulcm4SSJw6FHVLiF2KKmf/XpkUfXjzM94YpM7D2aKyUPWYHmqvO1h2eNICliiNuDtNoxQ4u4QQLpFt6MpVDaXQk61Hxth/oj5PKPlNOgecDlsdwPeNJzk7D+/tiayx6v9pB+d"
 }
