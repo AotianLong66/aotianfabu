@@ -1,27 +1,27 @@
 {
   "schema": 1,
-  "version": 35,
+  "version": 36,
   "notes": {
     "zh-Hant": [
-      "三語介面與指令優化：選單、互動、任務資訊、紀事等跟隨選定語言；原自由發言與指令別名保留。",
-      "AI NPC 對話優化：依玩家發言語言回覆，改善自身與互動發起人身份欄位。",
-      "物品與裝備：固定物品名稱及描述、生成裝備及詞綴支援三語顯示；保留自訂名稱與描述。",
-      "3D 普通交互範圍20米，非寵物近戰6米、弓18米；走過傳送陣中心後再傳送，避免抵達後輕觸搖桿返回。",
-      "請透過檢查熱更新取得最新資源，無需重新下載APK。"
+      "易容與人物查詢採用觀察者認知；未識破不直接透露真名與即時位置。",
+      "私聊以好友關係代際重新驗證權限，顯示伺服器已發送、等待、處理中、已回覆或暫未回覆等真實狀態，不代表已讀。",
+      "MCP 單次指令預設只執行指定操作；自動輔助需明確選用。NPC 決策資料精簡、目錄按需查閱、狀態按類別查詢。",
+      "3D 靜態地形由服務端驗證移動軌跡；客戶端保留即時預測，原戰鬥與寵物距離不變。",
+      "可使用檢查熱更新取得最新版資源，不需重新下載 APK。"
     ],
     "zh-Hans": [
-      "三语界面与指令优化：菜单、互动、任务信息、纪事等跟随选定语言；原自由发言与指令别名保留。",
-      "AI NPC 对话优化：依玩家发言语言回复，改善自身与互动发起人身份字段。",
-      "物品与装备：固定物品名称及描述、生成装备及词缀支持三语显示；保留自定义名称与描述。",
-      "3D 普通交互范围20米，非宠物近战6米、弓18米；走过传送阵中心后再传送，避免到达后轻触摇杆返回。",
-      "请通过检查热更新取得最新资源，无需重新下载APK。"
+      "易容与人物查询采用观察者认知；未识破不直接透露真名与即时位置。",
+      "私聊以好友关系代际重新验证权限，显示服务器已发送、等待、处理中、已回复或暂未回复等真实状态，不代表已读。",
+      "MCP 单次指令默认只执行指定操作；自动辅助需明确选用。NPC 决策数据精简、目录按需查阅、状态按类别查询。",
+      "3D 静态地形由服务端验证移动轨迹；客户端保留即时预测，原战斗与宠物距离不变。",
+      "可使用检查热更新取得最新版资源，无需重新下载 APK。"
     ],
     "en": [
-      "Trilingual UI and commands: menus, interactions, quest information and journal follow the selected language; existing command aliases and original chat remain intact.",
-      "AI NPC dialogue improvements: language-aware replies and clearer NPC/initiator identity fields.",
-      "Items and gear: trilingual fixed-item names and descriptions, generated gear and affixes; custom names and descriptions stay intact.",
-      "3D: normal interactions within 20 m, non-pet melee within 6 m, bow within 18 m. Step past the portal center to travel; arriving players will not immediately return from a tiny joystick nudge.",
-      "Use Check hot update to get the latest content without reinstalling the APK."
+      "Disguises and character lookup use the observer's knowledge; unrevealed identities do not directly expose real names or live locations.",
+      "Private chat revalidates access for the current friendship generation and shows actual server-sent, queued, processing, replied or no-reply status; these do not indicate that a message was read.",
+      "MCP single commands execute only the requested action by default; automatic assistance is explicit opt-in. NPC decision context is streamlined, catalogs are loaded on demand, and state is queried by category.",
+      "The server validates movement paths against static 3D terrain; client-side prediction remains, and existing combat and pet distances are unchanged.",
+      "Use Check hot update to obtain the latest content without reinstalling the APK."
     ]
   }
 }
