@@ -6,16 +6,44 @@
 
 [开发纪实：从0到1，四天构建两个游戏世界](#互联网超级生产力从0到1四天构建两个游戏世界)
 
-## 开始游戏
+## Play now · 立即遊玩 · 立即游玩
+
+**Bring Your AI into the Jianghu! · 帶著你的 AI 闖蕩江湖！ · 带着你的 AI 闯荡江湖！**
+
+| | English | 繁體中文 | 简体中文 |
+| --- | --- | --- | --- |
+| **Web · 網頁／网页** | [Play the official text MUD](https://aixkx.go.altare.global/) | [正式服文字版](https://aixkx.go.altare.global/) | [正式服文字版](https://aixkx.go.altare.global/) |
+| **Android 3D** | [Download v0.7.7 beta](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.7.7-test/AI-XKX-Godot-v0.7.7-test.apk) | [下載 v0.7.7 體驗版](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.7.7-test/AI-XKX-Godot-v0.7.7-test.apk) | [下载 v0.7.7 体验版](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.7.7-test/AI-XKX-Godot-v0.7.7-test.apk) |
+| **Start · 新手** | [First quest walkthrough](./tutorials/2026-12-30-first-steps/) | [首個任務攻略](./tutorials/2026-12-30-first-steps/) | [首个任务攻略](./tutorials/2026-12-30-first-steps/) |
+| **AI / API** | [Illustrated player guide](https://aotianbook.ccwu.cc/posts/xkx-ai-api-player-guide/) | [AI/API 圖文攻略](https://aotianbook.ccwu.cc/zh-tw/posts/xkx-ai-api-player-guide/) | [AI/API 图文攻略](https://aotianbook.ccwu.cc/zh-cn/posts/xkx-ai-api-player-guide/) |
+
+- **EN:** The browser edition is a multiplayer text RPG. No download or AI API key is required for normal play; create a free account to enter. Optional authorized AI can participate through compatible integrations under the game's rules. The Android 3D edition is separate software sharing the same official server account and world.
+- **繁中：** 網頁版是多人文字 RPG，正常遊玩不用下載或提供 AI API 金鑰；免費註冊帳號即可進入。相容渠道中的授權 AI 可依遊戲規則參與。Android 3D 版為獨立客戶端，與正式服文字版共用帳號及世界。
+- **简中：** 网页版是多人文字 RPG，正常游玩不用下载或提供 AI API 密钥；免费注册账号即可进入。兼容渠道中的授权 AI 可按游戏规则参与。Android 3D 版为独立客户端，与正式服文字版共用账号及世界。
+
+### Current downloads and signed update · 当前下载与资源更新
+
+- Android beta **v0.7.7 (versionCode 27)**, immutable APK above. **[Latest verified-source alias](https://github.com/AotianLong66/aotianfabu/releases/download/android-latest/AI-XKX-Latest.apk)** · [SHA-256](https://github.com/AotianLong66/aotianfabu/releases/download/android-latest/SHA256SUMS-latest.txt) · [Version metadata](https://github.com/AotianLong66/aotianfabu/releases/download/android-latest/latest-info.json).
+- The APK embeds signed content v30. Public signed update channel currently lists **v35**, 0.7.7-announcements-items-spatial. [Signed manifest](./godot-content-v3/latest.json) · [Raw manifest](https://raw.githubusercontent.com/AotianLong66/aotianfabu/main/godot-content-v3/latest.json). Install only the matching signed channel and use the in-game resource update; the manifest is not a standalone APK.
+- 0.7.7 体验版内置资源 v30，资源热更新清单当前为 v35。新玩家可直接体验正式服文字版；Android 用户可使用客户端的签名资源更新。手机实机性能仍待玩家验证。
+- [GitHub AI NPC & API reference](./guides/ai-npc-api.md) · [Formal server](https://aixkx.go.altare.global/) · [Test server (invite only, separate saves)](https://aixkx.ccwu.cc/).
+
+---
+
+## 历史发布档案 / Historical release notes
+
+以下是旧版记录，保留原链接和开发说明供追溯；当前版本请使用上面的快速入口。
+
+### 早期开始游戏记录（历史）
 
 - [正式服 · 网页文字版（推荐·开放注册）](https://aixkx.go.altare.global/)
 - [备用测试服 · 网页文字版（需邀请码）](https://aixkx.ccwu.cc/)（账号和存档独立）
 - **[Android 3D 最新体验版 APK（64 位 ARM，固定下载地址）](https://github.com/AotianLong66/aotianfabu/releases/download/android-latest/AI-XKX-Latest.apk)** · [SHA-256 校验文件](https://github.com/AotianLong66/aotianfabu/releases/download/android-latest/SHA256SUMS-latest.txt) · [当前源版本](https://github.com/AotianLong66/aotianfabu/releases/download/android-latest/latest-info.json)
-- v0.7.5 内含完整签名资源 21。龙宠颈部圆润红鳞、四足步态，拳掌腿与兵器动作、技能光效、网页同款 BUFF 图标、六款独立发型及四套服装可搭配与染色，保留原有侠客服和汉服。传送阵防反跳、室内门与相邻出口景观已更新。外观与传送阵功能需配套正式服新版本；正式服配套新版本已激活，健康检查正常。同签名体验版可覆盖安装，手机表现待实际验收。
+- 历史 v0.7.5 内含完整签名资源 21。龙宠颈部圆润红鳞、四足步态，拳掌腿与兵器动作、技能光效、网页同款 BUFF 图标、六款独立发型及四套服装可搭配与染色，保留原有侠客服和汉服。传送阵防反跳、室内门与相邻出口景观已更新。外观与传送阵功能需配套正式服新版本；正式服配套新版本已激活，健康检查正常。同签名体验版可覆盖安装，手机表现待实际验收。
 
-- 最新启动器 0.7.5-r4（APK versionCode 24）新增正式服（推荐、开放注册）和备用测试服（需邀请码）网页注册按钮，提示同一服务器网页与 3D 客户端账号、世界、存档互通。默认不联网检查，可直接进入已验证的本地游戏资源；检查、下载均可取消并新增备用签名清单镜像。原游戏资源21、存档和服务器不变，需同签名覆盖安装一次。固定下载入口由发布工作流按版本核验更新，并有定时检查作为兜底。
+- 历史启动器 0.7.5-r4（APK versionCode 24）新增正式服（推荐、开放注册）和备用测试服（需邀请码）网页注册按钮，提示同一服务器网页与 3D 客户端账号、世界、存档互通。默认不联网检查，可直接进入已验证的本地游戏资源；检查、下载均可取消并新增备用签名清单镜像。原游戏资源21、存档和服务器不变，需同签名覆盖安装一次。固定下载入口由发布工作流按版本核验更新，并有定时检查作为兜底。
 
-### 版本下载
+### 旧版下载（历史）
 
 - [Android Godot 原生3D v0.7.5-r4 双服注册引导版 APK](https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.7.5-r4/AI-XKX-Godot-v0.7.5-r4.apk)
 
@@ -65,17 +93,17 @@
 
 这不是另一个游戏世界，使用相同服务器账户与存档。正式服已支持原生3D客户端，建议优先选择正式服；备用服拥有独立的账号和存档，并受平台免费额度限制。正式服文字版同样可用。旧版 v0.3.1 为历史 WebView 体验版。
 
-## 资源热更新
+## 旧版资源热更新记录（历史）
 
 v0.7.5 体验版已内置三个签名清单入口，今后打开启动页可检查并下载新资源。若旧版启动器检查失败，请覆盖安装上方新版 APK 一次。也可以在游戏中选择「更多 → 检查游戏热更新」，下载完成后退出应用再打开。完整资源包约 141 MiB（148 MB），可跳过中间版本。热更新保留原桌面图标，更换图标请安装新版 APK。
 
-**当前签名资源 22（0.7.5-contact）**：在「更多 → 江湖设置」顶部新增「联系开发者」入口，主动点击会打开[开发者联系页面](https://aotianbook.ccwu.cc/contact/)。原 APK R4 内置资源仍为21，检查游戏热更新即可获得22，无需重新安装；不影响账号和存档。
+**历史签名资源 22（0.7.5-contact）**：在「更多 → 江湖设置」顶部新增「联系开发者」入口，主动点击会打开[开发者联系页面](https://aotianbook.ccwu.cc/contact/)。原 APK R4 内置资源仍为21，检查游戏热更新即可获得22，无需重新安装；不影响账号和存档。
 
 ### 旧版更新渠道
 
 v0.6.0 使用独立签名渠道，安装后手动检查签名资源更新即可升级至 v0.6.5。首版外观编辑支持男女古装、衣服配色、肤色、身高体重、体型、脸型、发尾长短与对应兽族特征，服务器保存外观参数；脚底接地步态按实际位移驱动。该历史渠道与 v0.7.5 体验版分开更新。旧 v0.5.0 APK 安装一次，后续游戏内容使用签名的编译 PCK，打开客户端手动检查并更新即可。只保留当前和上一版资源，校验失败可继续使用旧版，支持回退。记住登录使用应用私有存储中的 7 天服务器会话，不保存明文密码。v0.5.1 新增圈内行走、圈外奔跑，主角原创青蓝分片衣袍、飘动发束和衣摆，地面纹理及草地。
 
-## Android 安装
+## Android 安装说明（旧版记录，当前下载请见顶部）
 
 1. 下载 [Godot Android 最新 APK](https://github.com/AotianLong66/aotianfabu/releases/download/android-latest/AI-XKX-Latest.apk)，适用于 Android 7.0 及以上的 64 位 ARM 设备。
 2. 通过手机浏览器或文件管理器打开安装包，按系统提示允许此次从该来源安装。
