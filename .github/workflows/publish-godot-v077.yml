@@ -1,0 +1,132 @@
+name: Publish verified Android v0.7.7 and signed content v30
+on:
+  push:
+    branches: [release/godot-v077-trilingual30]
+    paths: ['godot-v077-release/**', '.github/workflows/publish-godot-v077.yml']
+permissions:
+  contents: write
+concurrency:
+  group: aixkx-latest-apk-sync
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'AotianLong66/aotianfabu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reconstruct and verify exact previously signed binary packages
+        working-directory: godot-v077-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          check() { echo "$1  $2" | sha256sum -c -; }
+          cat parts/apk.patch.zst.part-* > apk.patch.zst
+          cat parts/pck.patch.zst.part-* > pck.patch.zst
+          check 986a0ab55b301558cd9685629b15a115c8b2f3dac208c1a312d5557bbabbdf61 apk.patch.zst
+          check 54c07bc4f75cab4475f2439bb6d2d331211613ac48d644df3019ae60ec3528c1 pck.patch.zst
+          curl -fsSL --retry 4 --retry-all-errors --max-time 120 https://github.com/AotianLong66/aotianfabu/releases/download/godot-android-v0.7.5-r4/AI-XKX-Godot-v0.7.5-r4.apk -o base.apk
+          curl -fsSL --retry 4 --retry-all-errors --max-time 120 https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-29.pck -o base.pck
+          check 23aa011d545395f68b0795c603f63937220a495ab003090ef35c85d70f133be4 base.apk
+          check 7fe91d2dee6b8da001529c5e3b7749de983403db49b665f17b6922960355f6e2 base.pck
+          zstd -d --patch-from=base.apk --long=28 apk.patch.zst -o AI-XKX-Godot-v0.7.7-test.apk
+          zstd -d --patch-from=base.pck --long=28 pck.patch.zst -o client-30.pck
+          check acef58a72b72d09d4debb080899231ac5fa734adf23534297f96c871ded85585 AI-XKX-Godot-v0.7.7-test.apk
+          check 824f7bdf7563f8e6a383403ae87a157d77af9c03406ace78b95bf788d56fa01c client-30.pck
+          check 4d1de77877bc3c60242c544dba047adf1d8e55770841407d355c97346e0e4d49 public.pem
+          check 3719ecc16e5d3445388f5e9e4ee4a997961120eefa62557d1c3b16321b8ed7fc manifest-30.json
+          python - <<'PY'
+          import json,hashlib,base64,pathlib
+          p=pathlib.Path('client-30.pck');m=json.load(open('manifest-30.json'))
+          assert m['channel']=='godot-content-v3' and m['version']==30 and m['label']=='0.7.7-trilingual-world'
+          assert m['url']=='https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-30.pck'
+          assert m['size']==p.stat().st_size==149019612 and m['sha256']==hashlib.file_digest(p.open('rb'),'sha256').hexdigest()
+          assert m['min_loader']==1 and m['engine']=='4.6.3'
+          fields=('channel','version','label','size','sha256','url','min_loader','engine')
+          pathlib.Path('canonical').write_bytes('\n'.join(str(m[k]) for k in fields).encode())
+          pathlib.Path('manifest.sig').write_bytes(base64.b64decode(m['signature'],validate=True))
+          PY
+          openssl dgst -sha256 -verify public.pem -signature manifest.sig canonical
+          bt=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1 | xargs dirname)
+          "$bt/apksigner" verify --verbose --print-certs AI-XKX-Godot-v0.7.7-test.apk | tee apk-info.txt
+          grep -F 'certificate SHA-256 digest: 720f8eebf1ab608c4e56fe498d52fbc23a8b30276f8557bb03fde08caaca4bc4' apk-info.txt
+          grep -F 'Verified using v2 scheme (APK Signature Scheme v2): true' apk-info.txt
+          grep -F 'Verified using v3 scheme (APK Signature Scheme v3): true' apk-info.txt
+          "$bt/zipalign" -P 16 -c 4 AI-XKX-Godot-v0.7.7-test.apk
+          "$bt/aapt2" dump badging AI-XKX-Godot-v0.7.7-test.apk > badging.txt
+          grep -F "name='com.aotian.aixkxgodot.test067' versionCode='27' versionName='0.7.7'" badging.txt
+          grep -F "application-label:'AI Jianghu 3D'" badging.txt
+          grep -F "application-label-zh-CN:'AI侠客行·3D'" badging.txt
+          grep -F "application-label-zh-TW:'AI俠客行·3D'" badging.txt
+          sha256sum AI-XKX-Godot-v0.7.7-test.apk > SHA256SUMS.txt
+      - name: Publish immutable signed assets and compare actual public bytes
+        working-directory: godot-v077-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk_tag=godot-android-v0.7.7-test
+          channel=godot-content-v3
+          if ! gh release view "$apk_tag" >/dev/null 2>&1; then
+            gh release create "$apk_tag" --target "$GITHUB_SHA" --prerelease --title "AI Jianghu 3D / AI俠客行 v0.7.7" --notes-file release-notes.md
+          fi
+          verify() {
+            curl -fsSL --retry 5 --retry-all-errors --max-time 150 "https://github.com/$GITHUB_REPOSITORY/releases/download/$1/$2?t=$(date +%s)" -o verify.tmp
+            cmp "$2" verify.tmp
+          }
+          ensure() {
+            local tag="$1" name="$2"
+            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fx "$name"; then
+              verify "$tag" "$name"
+            else
+              gh release upload "$tag" "$name"
+              verify "$tag" "$name"
+            fi
+          }
+          ensure "$channel" client-30.pck
+          ensure "$channel" manifest-30.json
+          ensure "$apk_tag" AI-XKX-Godot-v0.7.7-test.apk
+          ensure "$apk_tag" SHA256SUMS.txt
+          echo "Verified immutable public APK and PCK. No old versions removed."
+      - name: Activate verified v30 and refresh stable Android download
+        working-directory: godot-v077-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          channel=godot-content-v3
+          old=8f6e84f010288250afd79c65ddbfea6b0ff49eac
+          endpoint="repos/$GITHUB_REPOSITORY/contents/$channel/latest.json"
+          current=$(gh api "$endpoint?ref=main" --jq .sha)
+          if test "$current" != "$old"; then
+            gh api "$endpoint?ref=main" --jq .content | base64 -d | cmp - manifest-30.json
+          fi
+          cp manifest-30.json latest.json
+          gh release upload "$channel" latest.json --clobber
+          curl -fsSL --retry 4 --retry-all-errors --max-time 60 "https://github.com/$GITHUB_REPOSITORY/releases/download/$channel/latest.json?t=$(date +%s)" -o verify.tmp
+          cmp latest.json verify.tmp
+          if test "$current" = "$old"; then
+            gh api --method PUT "$endpoint" -f branch=main -f message="Publish verified signed content v30" -f sha="$old" -f content="$(base64 -w0 latest.json)" --jq .commit.sha
+          fi
+          gh api "$endpoint?ref=main" --jq .content | base64 -d | cmp - latest.json
+          alias=android-latest
+          gh release download "$alias" --pattern latest-info.json --output prior-info.json
+          python - <<'PY'
+          import json
+          p=json.load(open('prior-info.json'))
+          assert int(p['version_code'])<=27
+          PY
+          cp AI-XKX-Godot-v0.7.7-test.apk AI-XKX-Latest.apk
+          sha256sum AI-XKX-Latest.apk > SHA256SUMS-latest.txt
+          jq -n --arg source_tag godot-android-v0.7.7-test --arg source_apk AI-XKX-Godot-v0.7.7-test.apk --arg sha256 acef58a72b72d09d4debb080899231ac5fa734adf23534297f96c871ded85585 --argjson version_code 27 '{source_tag:$source_tag,source_apk:$source_apk,version_code:$version_code,sha256:$sha256}' > latest-info.json
+          gh release upload "$alias" AI-XKX-Latest.apk SHA256SUMS-latest.txt --clobber
+          curl -fsSL --retry 5 --retry-all-errors --max-time 150 "https://github.com/$GITHUB_REPOSITORY/releases/download/$alias/AI-XKX-Latest.apk?t=$(date +%s)" -o verify.tmp
+          cmp AI-XKX-Latest.apk verify.tmp
+          gh release upload "$alias" latest-info.json --clobber
+          curl -fsSL --retry 3 --retry-all-errors --max-time 60 "https://github.com/$GITHUB_REPOSITORY/releases/download/$alias/latest-info.json?t=$(date +%s)" -o verify.tmp
+          cmp latest-info.json verify.tmp
+          echo 'Verified activated v30 and stable Android v0.7.7/code27.'
