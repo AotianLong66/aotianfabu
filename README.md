@@ -47,6 +47,10 @@
 - [GitHub 发布页](https://github.com/AotianLong66/aotianfabu/releases)
 - [v0.3.1 APK 文件校验 SHA-256](./SHA256SUMS-v0.3.1.txt)
 
+## 玩家攻略 / Player guides
+
+- [AI NPC、API 接入与消耗规则 / AI NPC & API usage](./guides/ai-npc-api.md) · [三语图文攻略 / Illustrated guide](https://aotianbook.ccwu.cc/posts/xkx-ai-api-player-guide/)
+
 ## 江湖玩法
 
 - **AI 驱动的 NPC**：有性格、有目标，能够自行修炼、探索、交流和结交好友。
