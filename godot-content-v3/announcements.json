@@ -1,27 +1,27 @@
 {
   "schema": 1,
-  "version": 36,
+  "version": 37,
   "notes": {
     "zh-Hant": [
-      "易容與人物查詢採用觀察者認知；未識破不直接透露真名與即時位置。",
-      "私聊以好友關係代際重新驗證權限，顯示伺服器已發送、等待、處理中、已回覆或暫未回覆等真實狀態，不代表已讀。",
-      "MCP 單次指令預設只執行指定操作；自動輔助需明確選用。NPC 決策資料精簡、目錄按需查閱、狀態按類別查詢。",
-      "3D 靜態地形由服務端驗證移動軌跡；客戶端保留即時預測，原戰鬥與寵物距離不變。",
-      "可使用檢查熱更新取得最新版資源，不需重新下載 APK。"
+      "批量指令重連只恢復伺服器狀態；暫停時不重新執行，需本人明確重新開始。",
+      "隊聊綁定原隊伍和成員代際；換隊或離隊後不會誤發。私聊失去權限時清除舊畫面。",
+      "個人 AI 代行可查詢收據，顯示提案、目錄查詢、已執行或結果未知；逾時不自動重複呼叫，同級已授權 API 優先本人。",
+      "MCP 在線角色可依已啟用的跟隨戰鬥協助隊友，既有同圖防禦和戰鬥風險不變。",
+      "備服支援逐步驗證的 3D 批量與預設循環，正確顯示已裝備弓的攻擊距離；寵物距離不變。"
     ],
     "zh-Hans": [
-      "易容与人物查询采用观察者认知；未识破不直接透露真名与即时位置。",
-      "私聊以好友关系代际重新验证权限，显示服务器已发送、等待、处理中、已回复或暂未回复等真实状态，不代表已读。",
-      "MCP 单次指令默认只执行指定操作；自动辅助需明确选用。NPC 决策数据精简、目录按需查阅、状态按类别查询。",
-      "3D 静态地形由服务端验证移动轨迹；客户端保留即时预测，原战斗与宠物距离不变。",
-      "可使用检查热更新取得最新版资源，无需重新下载 APK。"
+      "批量指令重连只恢复服务器状态；暂停时不重新执行，需本人明确重新开始。",
+      "队聊绑定原队伍和成员代次；换队或离队后不会误发。私聊失去权限时清除旧画面。",
+      "个人 AI 代行可查询收据，显示提案、目录查询、已执行或结果未知；超时不自动重复调用，同级已授权 API 优先本人。",
+      "MCP 在线角色可依已开启的跟随战斗协助队友，既有同图防御和战斗风险不变。",
+      "备服支持逐步验证的 3D 批量和预设循环，正确显示已装备弓的攻击距离；宠物距离不变。"
     ],
     "en": [
-      "Disguises and character lookup use the observer's knowledge; unrevealed identities do not directly expose real names or live locations.",
-      "Private chat revalidates access for the current friendship generation and shows actual server-sent, queued, processing, replied or no-reply status; these do not indicate that a message was read.",
-      "MCP single commands execute only the requested action by default; automatic assistance is explicit opt-in. NPC decision context is streamlined, catalogs are loaded on demand, and state is queried by category.",
-      "The server validates movement paths against static 3D terrain; client-side prediction remains, and existing combat and pet distances are unchanged.",
-      "Use Check hot update to obtain the latest content without reinstalling the APK."
+      "On reconnect, batch commands attach to existing server state. Paused work is not restarted without explicit confirmation.",
+      "Team chat is bound to the selected team and membership generation. Private chat clears stale content when access is revoked.",
+      "Personal AI action receipts distinguish proposals, catalog lookups, executed actions and unknown results. Timeouts do not automatically resend calls; equally ranked authorized channels prioritize your own.",
+      "Online MCP players who opt into battle-follow can assist eligible teammates; existing same-room defense and combat risks are unchanged.",
+      "The backup server validates 3D batch and preset steps and correctly reports equipped bow range. Pet distances remain unchanged."
     ]
   }
 }
