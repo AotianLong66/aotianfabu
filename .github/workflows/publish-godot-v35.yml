@@ -1,0 +1,86 @@
+name: Publish verified combined content v35
+on:
+  push:
+    branches: [release/godot-v35-combined]
+    paths: ['godot-v35-release/**', '.github/workflows/publish-godot-v35.yml']
+permissions:
+  contents: write
+concurrency:
+  group: aixkx-latest-apk-sync
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'AotianLong66/aotianfabu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reconstruct and verify exact signed content
+        working-directory: godot-v35-release
+        shell: bash
+        run: |
+          set -euo pipefail
+          check() { echo "$1  $2" | sha256sum -c -; }
+          cat parts/part-* > pck.patch.zst
+          check c651778dd45336f69133f52a826949f34275621137696b5cec90e03fe382536d pck.patch.zst
+          curl -fsSL --retry 4 --retry-all-errors --max-time 120 https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-33.pck -o base.pck
+          check 2fc02ce2f34932db31c373790268dcd5e60cbe7cbf79b3e32d9cc23a6fe7242c base.pck
+          zstd -d --patch-from=base.pck --long=28 pck.patch.zst -o client-35.pck
+          check 67af59b97c860b8688b1757df6a52b9f7454f8fcb7190da6d2e1f4b110217b14 client-35.pck
+          check 4d1de77877bc3c60242c544dba047adf1d8e55770841407d355c97346e0e4d49 public.pem
+          check 9941225e7fc2d332b13d83ec0ce40377f0746a4a744b28294bd105373bec812d manifest-35.json
+          python - <<'PY'
+          import json,hashlib,base64,pathlib
+          p=pathlib.Path('client-35.pck');m=json.load(open('manifest-35.json'))
+          assert m['channel']=='godot-content-v3' and m['version']==35 and m['label']=='0.7.7-announcements-items-spatial'
+          assert m['url']=='https://github.com/AotianLong66/aotianfabu/releases/download/godot-content-v3/client-35.pck'
+          assert m['size']==p.stat().st_size==149099372 and m['sha256']==hashlib.file_digest(p.open('rb'),'sha256').hexdigest()
+          assert m['min_loader']==1 and m['engine']=='4.6.3'
+          fields=('channel','version','label','size','sha256','url','min_loader','engine')
+          pathlib.Path('canonical').write_bytes('\n'.join(str(m[k]) for k in fields).encode())
+          pathlib.Path('manifest.sig').write_bytes(base64.b64decode(m['signature'],validate=True))
+          PY
+          openssl dgst -sha256 -verify public.pem -signature manifest.sig canonical
+      - name: Publish immutable content and verify actual bytes
+        working-directory: godot-v35-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          channel=godot-content-v3
+          verify() {
+            curl -fsSL --retry 5 --retry-all-errors --max-time 150 "https://github.com/$GITHUB_REPOSITORY/releases/download/$channel/$1?t=$(date +%s)" -o verify.tmp
+            cmp "$1" verify.tmp
+          }
+          for name in client-35.pck manifest-35.json; do
+            if ! gh release view "$channel" --json assets --jq '.assets[].name' | grep -Fx "$name"; then
+              gh release upload "$channel" "$name"
+            fi
+            verify "$name"
+          done
+      - name: Activate verified content v35 only
+        working-directory: godot-v35-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          channel=godot-content-v3
+          old=da45b8e8518783d4fd663b63ad4e9a0eb0850c72
+          endpoint="repos/$GITHUB_REPOSITORY/contents/$channel/latest.json"
+          current=$(gh api "$endpoint?ref=main" --jq .sha)
+          if test "$current" != "$old"; then
+            gh api "$endpoint?ref=main" --jq .content | base64 -d | cmp - manifest-35.json
+          fi
+          cp manifest-35.json latest.json
+          gh release upload "$channel" latest.json --clobber
+          curl -fsSL --retry 4 --retry-all-errors --max-time 60 "https://github.com/$GITHUB_REPOSITORY/releases/download/$channel/latest.json?t=$(date +%s)" -o verify.tmp
+          cmp latest.json verify.tmp
+          if test "$current" = "$old"; then
+            gh api --method PUT "$endpoint" -f branch=main -f message="Publish verified signed content v35" -f sha="$old" -f content="$(base64 -w0 latest.json)" --jq .commit.sha
+          fi
+          gh api "$endpoint?ref=main" --jq .content | base64 -d | cmp - latest.json
+          echo 'Verified activated v35. APK and other versions untouched.'
